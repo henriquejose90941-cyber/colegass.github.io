@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,11 +9,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap">
 <style id="css">
 :root{
-  --paper:#EEF1EC; --surface:#FBFCFA; --ink:#1B2430; --muted:#566170; --line:#D3D8D0;
-  --shelf:#4A3B2A; --shelf-edge:#6E5A42; --focus:#2E4A7A;
-  --quero:#C29A22; --quero-ink:#1B2430; --lendo:#2F6B57; --lendo-ink:#FFFFFF;
-  --lido:#2E4A7A; --lido-ink:#FFFFFF; --abandonado:#7A2E3A; --abandonado-ink:#FFFFFF;
-  --danger:#8E2B36; --serif:"Literata", Georgia, "Times New Roman", serif;
+  --paper:#FFFDF7; --surface:#FFFFFF; --ink:#3B2414; --muted:#7A5C40; --line:#E9D8BC;
+  --shelf:#6B4423; --shelf-edge:#8B5A2B; --focus:#C9971A;
+  --quero:#F2C230; --quero-ink:#3B2414; --lendo:#A8642F; --lendo-ink:#FFFFFF;
+  --lido:#5C3A1E; --lido-ink:#FFFFFF; --abandonado:#9A8A78; --abandonado-ink:#FFFFFF;
+  --danger:#9B3B2A; --serif:"Literata", Georgia, "Times New Roman", serif;
   --sans:"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme:light;
   box-sizing:border-box;
@@ -163,6 +163,12 @@ details p{font:400 .975rem/1.7 var(--serif);margin:0 0 12px;max-width:66ch}
   form{padding:18px}
 }
 @media (prefers-reduced-motion:reduce){.spine{transition:none}.spine:hover,.spine:focus-visible{transform:none}}
+
+/* toques de marrom e amarelo */
+.btn.primary{background:#6B4423;border-color:#6B4423;color:#FFF8E6}
+.btn.primary:hover{background:#8B5A2B;opacity:1}
+.chip.on{background:#F2C230!important;border-color:#C9971A!important;color:#3B2414!important}
+h1{color:#5C3A1E}
 </style>
 </head>
 <body>
@@ -171,6 +177,7 @@ details p{font:400 .975rem/1.7 var(--serif);margin:0 0 12px;max-width:66ch}
 <script id="app">
 (function(){
 'use strict';
+document.documentElement.setAttribute('data-theme', 'light');
 var HEAD = "\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\u003ctitle>Minha estante\u003c/title>\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap\">";
 var STATUS = [
   {id:'quero', label:'Quero ler'},
@@ -305,7 +312,12 @@ function attachHTML(b) {
   if (b && b.pdf && isAssetId(b.pdf.id)) {
     h += '<div class="pdfrow"><button type="button" class="btn" data-act="openpdf">Abrir PDF</button>' +
       '<span class="pdfname">' + esc(b.pdf.name || 'arquivo.pdf') + (b.pdf.size ? ' (' + fmtSize(b.pdf.size) + ')' : '') + '</span>' +
-      (assetsApi ? '<button type="button" class="link" data-act="rmpdf">Remover anexo</button>' : '') + '</div>';
+      (assetsApi ? '<button type="button" class="link" data-act="rmpdf">Remover anexo</button>' : '') + '</div>' +
+      ((cloud && !cloudEmpty && !isOwner) ? '<p class="hint">Este PDF está só neste aparelho, para sua leitura pessoal.</p>' : '');
+  } else if (assetsApi && (cloud && !cloudEmpty && !isOwner)) {
+    h += '<p class="hint">Tem este livro? Anexe o seu PDF para ler aqui. Ele fica só neste aparelho e não é enviado a ninguém.</p>' +
+      '<label class="file"><span class="sr">Escolher PDF</span><input type="file" id="vpdf" accept="application/pdf,.pdf"></label>' +
+      '<button type="button" class="btn" data-act="vsave">Guardar neste aparelho</button>';
   } else if (assetsApi) {
     h += '<label class="file"><span class="sr">Escolher PDF</span><input type="file" name="pdf" accept="application/pdf,.pdf"></label>' +
       '<p class="hint">Até 20 MB. O arquivo é enviado quando você salva.</p>';
@@ -345,8 +357,8 @@ function openBook(id) {
     '<button type="submit" class="btn primary">' + (b ? 'Salvar alterações' : 'Adicionar livro') + '</button></div></form>';
   var f = dlg.querySelector('form');
   if (cloud && !cloudEmpty && !isOwner) {
-    f.querySelectorAll('input,textarea').forEach(function (el) { el.disabled = true; });
-    f.querySelectorAll('button[type=submit],[data-act=del],[data-act=norate],[data-act=rmpdf],.file').forEach(function (el) { el.remove(); });
+    f.querySelectorAll('input,textarea').forEach(function (el) { if (el.id !== 'vpdf') el.disabled = true; });
+    f.querySelectorAll('button[type=submit],[data-act=del],[data-act=norate]').forEach(function (el) { el.remove(); });
   }
   function paintStars() {
     var v = +(f.querySelector('input[name=rating]:checked') || {value: 0}).value;
@@ -361,10 +373,23 @@ function openBook(id) {
     if (act === 'close') dlg.close();
     else if (act === 'norate') { f.querySelectorAll('input[name=rating]').forEach(function (r) { r.checked = false; }); paintStars(); }
     else if (act === 'openpdf') { dlg.close(); openReader(b); }
+    else if (act === 'vsave') {
+      var vi = f.querySelector('#vpdf'), vf = vi && vi.files && vi.files[0], ve = f.querySelector('#err');
+      if (!vf) { ve.textContent = 'Escolha o arquivo PDF.'; return; }
+      if (!(vf.type === 'application/pdf' || /\.pdf$/i.test(vf.name))) { ve.textContent = 'Escolha um arquivo PDF.'; return; }
+      if (vf.size > MAX_PDF) { ve.textContent = uploadMsg('too_large'); return; }
+      t.disabled = true; t.textContent = 'Guardando…';
+      assetsApi.upload(vf, {type: 'application/pdf'}).then(function (res) {
+        b.pdf = {id: res.id, name: vf.name.slice(0, 200), size: vf.size};
+        var m = pdfMap(); m[b.id] = b.pdf; try { localStorage.setItem(PDF_KEY, JSON.stringify(m)); } catch (e) {}
+        dlg.close(); render(); toast('PDF guardado neste aparelho.');
+      }, function (err) { t.disabled = false; t.textContent = 'Guardar neste aparelho'; ve.textContent = uploadMsg(err && err.code); });
+    }
     else if (act === 'rmpdf') {
       if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Confirmar remoção do anexo'; return; }
       t.disabled = true;
       assetsApi.delete(b.pdf.id).then(function () {
+        if ((cloud && !cloudEmpty && !isOwner)) { b.pdf = null; var m2 = pdfMap(); delete m2[b.id]; try { localStorage.setItem(PDF_KEY, JSON.stringify(m2)); } catch (e) {} dlg.close(); render(); toast('Anexo removido deste aparelho.'); return; }
         b.pdf = null; dlg.close(); persist('Anexo removido.');
       }, function (err) { t.disabled = false; f.querySelector('#err').textContent = uploadMsg(err && err.code); });
     }
@@ -667,7 +692,7 @@ function initCloud() {
         if (!snap.exists) { cloudEmpty = true; isOwner = false; render(); return; }
         var d = snap.data(); cloudEmpty = false; cloudOwner = d.owner; isOwner = d.owner === me;
         var m = pdfMap();
-        state = {books: (d.books || []).map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; c.pdf = isOwner ? (m[b.id] || null) : null; return c; }), updatedAt: d.updatedAt || 0};
+        state = {books: (d.books || []).map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; c.pdf = m[b.id] || null; return c; }), updatedAt: d.updatedAt || 0};
         render();
       }, function () {});
     });
