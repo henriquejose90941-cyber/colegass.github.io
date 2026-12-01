@@ -155,7 +155,7 @@ function render(){
   var list=filtered();
   app.innerHTML=
    '<header class="top"><div><h1>Minhas leituras</h1><p class="sub">Avaliações de livros e artigos</p></div>'+
-   (canEdit()?'<button class="btn primary" id="add">+ Adicionar</button>':'')+'</header>'+
+   '<button class="btn primary" id="add">+ Adicionar livro</button></header>'+
    '<section class="stats" aria-label="Resumo">'+
      '<div class="stat"><b>'+n+'</b><span>no total</span></div>'+
      '<div class="stat"><b>'+cnt.lido+'</b><span>lidos</span></div>'+
@@ -179,7 +179,7 @@ function render(){
 }
 app.addEventListener('click',function(e){
   var t=e.target.closest('button'); if(!t) return;
-  if(t.id==='add') return openForm(null);
+  if(t.id==='add') return canEdit()?openForm(null):askPin(function(){openForm(null);});
   if(t.id==='publish') return publish();
   if(t.id==='claim') return claim();
   if(t.dataset.st){ui.status=t.dataset.st;render();return;}
@@ -281,6 +281,20 @@ function save(msg){
   if(cloud&&!cloudEmpty&&(isOwner||editor)){
     cloudSet({owner:cloudOwner,books:clean(),updatedAt:state.updatedAt}).then(function(){toast(msg+' Publicado para todos.');},function(){toast('Não foi possível publicar agora. Ficou guardado neste navegador.');});
   } else toast(msg);
+}
+function askPin(next){
+  var o=openOv('<div class="ph"><h2>Liberar edição</h2><button class="x" data-a="close" aria-label="Fechar">×</button></div>'+
+    '<p class="meta">Para adicionar ou editar livros, digite a senha de edição. Você só precisa fazer isso uma vez neste aparelho.</p>'+
+    '<form novalidate><label class="full">Senha de edição<input type="password" name="pin" autocomplete="current-password" required></label>'+
+    '<p class="err" id="perr" role="alert"></p><div class="acts"><span class="sp"></span><button type="button" class="btn" data-a="close">Cancelar</button><button type="submit" class="btn primary">Liberar</button></div></form>');
+  var f=o.querySelector('form'), inp=f.querySelector('input[name=pin]'); inp.focus();
+  o.addEventListener('click',function(e){var t=e.target.closest('[data-a]');if(t&&t.dataset.a==='close')closeOv();});
+  f.addEventListener('submit',function(e){e.preventDefault();var pin=inp.value.trim();if(!pin)return;
+    if(!cloudDb||!cloudMe){f.querySelector('#perr').textContent='Sem conexão com o site. Recarregue a página.';return;}
+    var btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Conferindo…';
+    cloudSetTo(cloudDb.doc('estante_claims/'+cloudMe),{pin:pin,at:Date.now()}).then(function(){editor=true;closeOv();render();toast('Edição liberada neste aparelho.');if(next)next();},
+      function(){btn.disabled=false;btn.textContent='Liberar';inp.value='';inp.focus();f.querySelector('#perr').textContent='Senha incorreta. Confira letras, espaços e maiúsculas.';});
+  });
 }
 function claim(){
   var el=document.getElementById('pin'), pin=String(el&&el.value||'').trim();
