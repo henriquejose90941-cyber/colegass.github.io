@@ -642,8 +642,11 @@ function stripForCloud(books) {
 function publishCloud() {
   if (!cloudRef || !cloudEmpty) return;
   rememberPdfs();
+  var note = function (t) { var el = document.getElementById('savenote'); if (el) el.innerHTML = t; };
+  note('Publicando…');
   cloudRef.set({owner: cloudMe, books: stripForCloud(state.books), updatedAt: Date.now()})
-    .then(function () { toast('Estante publicada para todos.'); }, function () { toast('Não foi possível publicar. Confira se as regras novas do Firebase foram publicadas.'); });
+    .then(function () { note('✔ Estante publicada para todos!'); toast('Estante publicada para todos.'); },
+      function (e) { note('✘ Não foi possível publicar' + (e && e.code === 'permission-denied' ? ': o Firebase recusou. Publique as regras novas (firestore.rules) no console e tente de novo.' : '. Tente de novo em instantes.') + ' <button type="button" class="btn primary" id="publish">Tentar de novo</button>'); });
 }
 function initCloud() {
   var P = window.parent && window.parent !== window ? window.parent : null;
