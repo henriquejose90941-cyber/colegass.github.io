@@ -108,7 +108,7 @@ try{var loc=JSON.parse(localStorage.getItem(LS_KEY)||'null'); state=(loc&&Array.
 if(!state) state={books:DEF.books.map(function(b){return Object.assign({},b);}),updatedAt:0};
 var ui={status:'todos',type:'todos',q:''};
 var app=document.getElementById('app');
-var cloud=false,cloudEmpty=false,isOwner=false,cloudOwner=null,cloudRef=null,cloudMe=null,cloudWin=null;
+var cloud=false,cloudEmpty=false,isOwner=false,cloudOwner=null,cloudRef=null,cloudMe=null,cloudWin=null,editor=false,cloudDb=null;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
@@ -121,7 +121,7 @@ function fix(b){ /* completa tipo e resumo padrão; "abandonado" vira "lido" */
   delete c.pdf; return c;
 }
 function books(){return state.books.map(fix);}
-var canEdit=function(){return !cloud||cloudEmpty||isOwner;};
+var canEdit=function(){return !cloud||cloudEmpty||isOwner||editor;};
 function stars(n){n=+n||0;var h='';for(var i=1;i<=5;i++)h+=i<=n?'★':'<span class="off">★</span>';return '<span class="stars" aria-label="'+(n?n+' de 5 estrelas':'sem nota')+'">'+h+'</span>';}
 function stLabel(id){for(var i=0;i<STATUS.length;i++)if(STATUS[i].id===id)return STATUS[i].label;return id;}
 function tyLabel(id){return id==='artigo'?'📄 Artigo':'📘 Livro';}
@@ -139,8 +139,11 @@ function filtered(){
 function footNote(){
   if(cloud){
     if(cloudEmpty) return 'Estas avaliações ainda só existem neste navegador. <button type="button" class="btn yellow" id="publish">Publicar para todos</button>';
-    if(isOwner) return 'Publicado: todo mundo que abre o site vê estas avaliações.';
-    return 'Você está vendo as avaliações compartilhadas (somente leitura).';
+    if(isOwner||editor) return 'Publicado: todo mundo que abre o site vê estas avaliações. Você pode editar neste aparelho.';
+    return 'Você está vendo as avaliações compartilhadas (somente leitura). '+
+      '<span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">É o dono? '+
+      '<input id="pin" type="password" autocomplete="current-password" placeholder="Senha de edição" style="border:2px solid var(--line);border-radius:8px;padding:5px 8px;max-width:180px">'+
+      '<button type="button" class="btn yellow" id="claim">Liberar edição</button></span>';
   }
   return 'As alterações ficam guardadas neste navegador.';
 }
@@ -178,10 +181,12 @@ app.addEventListener('click',function(e){
   var t=e.target.closest('button'); if(!t) return;
   if(t.id==='add') return openForm(null);
   if(t.id==='publish') return publish();
+  if(t.id==='claim') return claim();
   if(t.dataset.st){ui.status=t.dataset.st;render();return;}
   if(t.dataset.ty){ui.type=t.dataset.ty;render();return;}
   if(t.dataset.id) openView(t.dataset.id);
 });
+app.addEventListener('keydown',function(e){if(e.target.id==='pin'&&e.key==='Enter'){e.preventDefault();claim();}});
 app.addEventListener('input',function(e){if(e.target.id==='q'){ui.q=e.target.value;var pos=e.target.selectionStart;render();var q=document.getElementById('q');q.focus();try{q.setSelectionRange(pos,pos);}catch(_){}}});
 
 /* janela: fica onde a pessoa está olhando, mesmo dentro da aba do site */
@@ -273,10 +278,18 @@ function clean(){return state.books.map(function(b){var c=fix(b);return c;});}
 function cloudSet(obj){try{var data=(cloudWin&&cloudWin.JSON?cloudWin.JSON:JSON).parse(JSON.stringify(obj));return Promise.resolve(cloudRef.set(data));}catch(e){return Promise.reject(e);}}
 function save(msg){
   state.updatedAt=Date.now(); saveLocal(); render();
-  if(cloud&&!cloudEmpty&&isOwner){
+  if(cloud&&!cloudEmpty&&(isOwner||editor)){
     cloudSet({owner:cloudOwner,books:clean(),updatedAt:state.updatedAt}).then(function(){toast(msg+' Publicado para todos.');},function(){toast('Não foi possível publicar agora. Ficou guardado neste navegador.');});
   } else toast(msg);
 }
+function claim(){
+  var el=document.getElementById('pin'), pin=String(el&&el.value||'').trim();
+  if(!pin||!cloudDb||!cloudMe) return;
+  var foot=document.getElementById('foot');
+  cloudSetTo(cloudDb.doc('estante_claims/'+cloudMe),{pin:pin,at:Date.now()}).then(function(){editor=true;render();toast('Edição liberada neste aparelho.');},
+    function(){if(foot){var p=document.getElementById('pin');if(p){p.value='';p.placeholder='Senha incorreta';p.focus();}}});
+}
+function cloudSetTo(ref,obj){try{var data=(cloudWin&&cloudWin.JSON?cloudWin.JSON:JSON).parse(JSON.stringify(obj));return Promise.resolve(ref.set(data));}catch(e){return Promise.reject(e);}}
 function publish(){
   if(!cloudRef||!cloudEmpty) return;
   var foot=document.getElementById('foot'); if(foot) foot.textContent='Publicando…';
@@ -289,7 +302,8 @@ function initCloud(){
   function go(be){
     if(!be||!be.db) return;
     be.user.id().then(function(me){
-      cloudMe=me; cloudRef=be.db.doc('estante/principal'); cloud=true; render();
+      cloudMe=me; cloudDb=be.db; cloudRef=be.db.doc('estante/principal'); cloud=true; render();
+      be.db.doc('estante_claims/'+me).get().then(function(s){if(s&&s.exists){editor=true;render();}},function(){});
       cloudRef.onSnapshot(function(snap){
         if(!snap.exists){cloudEmpty=true;isOwner=false;render();return;}
         var d=snap.data(); cloudEmpty=false; cloudOwner=d.owner; isOwner=d.owner===me;
