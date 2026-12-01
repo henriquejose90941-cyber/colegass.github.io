@@ -598,7 +598,7 @@ function persist(okMsg) {
   if (cloud && !cloudEmpty) {
     if (!isOwner) { toast('Só o dono da estante pode fazer alterações.'); return; }
     rememberPdfs(); render(); saveLocal();
-    cloudRef.set({owner: cloudOwner, books: stripForCloud(state.books), updatedAt: state.updatedAt})
+    cloudSet({owner: cloudOwner, books: stripForCloud(state.books), updatedAt: state.updatedAt})
       .then(function () { toast(okMsg + ' Publicado para todos.'); }, function () { toast('Não foi possível publicar agora. A alteração ficou guardada neste navegador.'); });
     return;
   }
@@ -629,6 +629,13 @@ function persist(okMsg) {
 }
 
 /* ---------- estante compartilhada (Firebase do site) ---------- */
+var cloudWin = null;
+function cloudSet(obj) {
+  try {
+    var data = (cloudWin && cloudWin.JSON ? cloudWin.JSON : JSON).parse(JSON.stringify(obj));
+    return Promise.resolve(cloudRef.set(data));
+  } catch (e) { return Promise.reject(e); }
+}
 var cloud = false, cloudEmpty = false, isOwner = false, cloudOwner = null, cloudRef = null, cloudMe = null;
 var PDF_KEY = 'minha-estante:pdfs';
 function pdfMap() { try { return JSON.parse(localStorage.getItem(PDF_KEY) || '{}') || {}; } catch (e) { return {}; } }
@@ -644,13 +651,14 @@ function publishCloud() {
   rememberPdfs();
   var note = function (t) { var el = document.getElementById('savenote'); if (el) el.innerHTML = t; };
   note('Publicando…');
-  cloudRef.set({owner: cloudMe, books: stripForCloud(state.books), updatedAt: Date.now()})
+  cloudSet({owner: cloudMe, books: stripForCloud(state.books), updatedAt: Date.now()})
     .then(function () { note('✔ Estante publicada para todos!'); toast('Estante publicada para todos.'); },
       function (e) { note('✘ Não foi possível publicar' + (e && e.code === 'permission-denied' ? ': o Firebase recusou. Publique as regras novas (firestore.rules) no console e tente de novo.' : '. Tente de novo em instantes.') + ' <button type="button" class="btn primary" id="publish">Tentar de novo</button>'); });
 }
 function initCloud() {
   var P = window.parent && window.parent !== window ? window.parent : null;
   if (!P) return;
+  cloudWin = P;
   function go(be) {
     if (!be || !be.db) return;
     be.user.id().then(function (me) {
