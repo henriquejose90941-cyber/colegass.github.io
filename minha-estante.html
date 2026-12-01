@@ -3,753 +3,304 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Minha estante</title>
+<title>Minhas leituras — avaliações</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap">
-<style id="css">
-:root{
-  --paper:#FFFDF7; --surface:#FFFFFF; --ink:#3B2414; --muted:#7A5C40; --line:#E9D8BC;
-  --shelf:#6B4423; --shelf-edge:#8B5A2B; --focus:#C9971A;
-  --quero:#F2C230; --quero-ink:#3B2414; --lendo:#A8642F; --lendo-ink:#FFFFFF;
-  --lido:#5C3A1E; --lido-ink:#FFFFFF; --abandonado:#9A8A78; --abandonado-ink:#FFFFFF;
-  --danger:#9B3B2A; --serif:"Literata", Georgia, "Times New Roman", serif;
-  --sans:"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color-scheme:light;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --paper:#12161C; --surface:#1A2028; --ink:#E6E9EC; --muted:#9AA4B0; --line:#2B333D;
-    --shelf:#6A5640; --shelf-edge:#8A7254; --focus:#8FB0E8;
-    --quero:#D2AE3C; --lendo:#3E8A70; --lido:#4B6DAA; --abandonado:#A3485A; --danger:#E07A86;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --paper:#12161C; --surface:#1A2028; --ink:#E6E9EC; --muted:#9AA4B0; --line:#2B333D;
-  --shelf:#6A5640; --shelf-edge:#8A7254; --focus:#8FB0E8;
-  --quero:#D2AE3C; --lendo:#3E8A70; --lido:#4B6DAA; --abandonado:#A3485A; --danger:#E07A86;
-  color-scheme:dark;
-}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Literata:opsz,wght@7..72,500;7..72,600;7..72,700&display=swap">
+<style>
+:root{--bg:#FFFDF7;--card:#FFFFFF;--ink:#3B2414;--muted:#7A5C40;--line:#E9D8BC;--brown:#6B4423;--brown2:#8B5A2B;--yellow:#F2C230;--yellow2:#C9971A;--cream:#FFF6DA;
+  --quero:#F2C230;--lendo:#A8642F;--lido:#5C3A1E;--serif:"Literata",Georgia,serif;--sans:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
-#root{max-width:960px;margin:0 auto;padding:32px 20px 48px}
-button,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+#app{max-width:1000px;margin:0 auto;padding:26px 18px 48px}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--yellow2);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
-h1{font:600 clamp(2.2rem,6vw,3.4rem)/1.05 var(--serif);letter-spacing:-.015em;margin:0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{font:700 clamp(2rem,6vw,3rem)/1.05 var(--serif);margin:0;color:var(--brown)}
 .sub{margin:6px 0 0;color:var(--muted)}
-
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:500}
-.btn:hover{border-color:var(--muted)}
-.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.btn.primary:hover{opacity:.9}
-.btn.danger{color:var(--danger);border-color:transparent;background:transparent;padding-left:0}
-.btn.danger.armed{border-color:var(--danger);padding-left:16px}
+.btn{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 16px;cursor:pointer;font-weight:600;color:var(--brown)}
+.btn:hover{border-color:var(--yellow2)}
+.btn.primary{background:var(--brown);border-color:var(--brown);color:#FFF8E6}
+.btn.primary:hover{background:var(--brown2)}
+.btn.yellow{background:var(--yellow);border-color:var(--yellow2);color:var(--ink)}
+.btn.danger{border-color:transparent;background:transparent;color:#9B3B2A;padding-left:0}
 .btn[disabled]{opacity:.55;cursor:default}
-.link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:0 0 0 8px;font-size:.875rem}
-
-/* estante */
-.shelf-wrap{margin-bottom:36px}
-.shelf{display:flex;align-items:flex-end;gap:3px;min-height:220px;padding:16px 12px 0;overflow-x:auto;
-  border-bottom:12px solid var(--shelf);box-shadow:0 2px 0 var(--shelf-edge);scrollbar-width:thin}
-.spine{flex:0 0 auto;border:0;border-radius:3px 3px 1px 1px;cursor:pointer;padding:10px 0;display:flex;justify-content:center;
-  position:relative;transition:transform .18s ease}
-.spine::after{content:"";position:absolute;left:0;right:0;top:12px;height:2px;background:currentColor;opacity:.35}
-.spine span{writing-mode:vertical-rl;transform:rotate(180deg);font:500 .8125rem/1.15 var(--serif);white-space:nowrap;overflow:hidden;
-  text-overflow:ellipsis;max-height:100%;padding-top:8px}
-.spine:hover,.spine:focus-visible{transform:translateY(-8px)}
-.shelf-empty{color:var(--muted);margin:auto 0 20px}
-.legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;font-size:.875rem;color:var(--muted)}
-.legend li{display:flex;align-items:center;gap:6px}
-.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
-
-.s-quero{background:var(--quero);color:var(--quero-ink)}
-.s-lendo{background:var(--lendo);color:var(--lendo-ink)}
-.s-lido{background:var(--lido);color:var(--lido-ink)}
-.s-abandonado{background:var(--abandonado);color:var(--abandonado-ink)}
-
-/* lista */
-.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:22px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-top:5px solid var(--yellow)}
+.stat:nth-child(2){border-top-color:var(--lido)}.stat:nth-child(3){border-top-color:var(--lendo)}.stat:nth-child(5){border-top-color:var(--brown)}
+.stat b{display:block;font:700 1.6rem/1.1 var(--serif);color:var(--brown)}
+.stat span{color:var(--muted);font-size:.88rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:.875rem}
-.chip span{color:var(--muted);margin-left:2px}
-.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.chip.on span{color:inherit;opacity:.7}
-input[type=search]{flex:1 1 220px;max-width:320px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px}
-.books{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.row{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 4px;cursor:pointer}
-.row:hover{background:var(--surface)}
-.bar{flex:0 0 5px;align-self:stretch;border-radius:2px}
-.rt{flex:1;min-width:0;display:flex;flex-direction:column}
-.title{font:500 1.0625rem/1.3 var(--serif)}
-.author{color:var(--muted);font-size:.9rem}
-.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;font-size:.8125rem}
-.pill{border-radius:999px;padding:2px 10px;font-weight:500}
-.stars{color:var(--quero);letter-spacing:1px}
-.tag{border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted)}
-.empty{color:var(--muted);padding:24px 4px}
-.savenote{color:var(--muted);font-size:.8125rem;margin-top:24px}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);
-  padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:min(92vw,520px);z-index:20}
-
-/* diálogo */
-dialog{border:0;border-radius:12px;padding:0;background:var(--surface);color:var(--ink);width:min(680px,94vw);max-height:90vh}
-dialog::backdrop{background:rgba(10,14,20,.5)}
-form{padding:24px}
-.dhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
-h2{font:600 1.5rem/1.2 var(--serif);margin:0}
-.x{border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
-.about{color:var(--muted);margin:6px 0 0;font-size:.9rem}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:20px}
-label{display:flex;flex-direction:column;gap:4px;font-size:.875rem;color:var(--muted)}
-.full{grid-column:1/-1}
-input:not([type=radio]),textarea{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:1rem}
-textarea{resize:vertical;font-family:var(--serif);line-height:1.6}
-fieldset{border:0;padding:0;margin:18px 0 0}
-legend{font-size:.875rem;color:var(--muted);margin-bottom:6px;padding:0}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg legend{width:100%}
-.seg label{flex-direction:row;background:none;color:var(--ink);font-size:.9rem}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:600;color:var(--muted);font-size:.92rem}
+.chip.on{background:var(--yellow);border-color:var(--yellow2);color:var(--ink)}
+.search{flex:1;min-width:180px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 14px rgba(107,68,35,.07);cursor:pointer;text-align:left;border-left:6px solid var(--quero)}
+.card.lendo{border-left-color:var(--lendo)}.card.lido{border-left-color:var(--lido)}
+.card:hover{box-shadow:0 6px 20px rgba(107,68,35,.15)}
+.card h3{margin:0;font:600 1.12rem/1.25 var(--serif);color:var(--ink)}
+.card .au{color:var(--muted);font-size:.92rem}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--cream);color:var(--brown);border:1px solid var(--line)}
+.pill.s-quero{background:var(--quero);color:var(--ink);border-color:var(--yellow2)}
+.pill.s-lendo{background:var(--lendo);color:#fff;border-color:var(--lendo)}
+.pill.s-lido{background:var(--lido);color:#fff;border-color:var(--lido)}
+.stars{color:var(--yellow2);letter-spacing:2px;font-size:1.05rem}
+.stars .off{color:#E5D6BD}
+.excerpt{color:var(--muted);font-size:.92rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.empty{color:var(--muted);text-align:center;padding:30px 0}
+.foot{color:var(--muted);font-size:.85rem;margin-top:24px}
+/* janela */
+.ov{position:fixed;inset:0;background:rgba(59,36,20,.55);z-index:50;display:flex;justify-content:center;align-items:flex-start;padding:16px}
+.ov.abs{position:absolute;inset:auto 0 auto 0;background:transparent;padding:16px}
+.shade{position:fixed;inset:0;background:rgba(59,36,20,.45);z-index:49}
+.panel{background:var(--bg);border-radius:16px;width:min(720px,100%);overflow:auto;border-top:7px solid var(--brown);box-shadow:0 14px 50px rgba(0,0,0,.35);padding:18px 20px 20px}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ph h2{margin:0;font:700 1.45rem/1.2 var(--serif);color:var(--brown)}
+.x{border:0;background:var(--cream);border-radius:50%;width:36px;height:36px;font-size:1.2rem;cursor:pointer;color:var(--brown);flex:none}
+.meta{color:var(--muted);margin:6px 0 10px;font-size:.92rem}
+.sec{margin-top:16px}
+.sec h4{margin:0 0 6px;font:600 1.05rem var(--serif);color:var(--brown)}
+.resumo p{margin:0 0 10px}
+details{border-top:1px solid var(--line)}
+details summary{cursor:pointer;padding:8px 0;font:500 .98rem var(--serif)}
+form .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){form .g{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted);font-weight:600}
+label.full{grid-column:1/-1}
+input[type=text],input[type=number],input[type=url],textarea,select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);font-weight:400}
+textarea{resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:12px 0 0}
+.seg legend{font-size:.9rem;color:var(--muted);font-weight:600;margin-bottom:4px}
+.seg label{flex-direction:row}
 .seg input{position:absolute;opacity:0}
-.seg span{border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
-.seg input:checked+span{background:var(--c);color:var(--ci);border-color:var(--c)}
-.seg input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
-.seg .s-quero{--c:var(--quero);--ci:var(--quero-ink)} .seg .s-lendo{--c:var(--lendo);--ci:var(--lendo-ink)}
-.seg .s-lido{--c:var(--lido);--ci:var(--lido-ink)} .seg .s-abandonado{--c:var(--abandonado);--ci:var(--abandonado-ink)}
-.seg label.s-quero,.seg label.s-lendo,.seg label.s-lido,.seg label.s-abandonado{background:none}
-.rate{display:flex;align-items:center;flex-wrap:wrap}
-.rate legend{width:100%}
-.rate label{flex-direction:row;cursor:pointer;font-size:1.5rem;color:var(--line);padding:0 2px}
-.rate label.on{color:var(--quero)}
+.seg span{border:2px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--brown);font-weight:600;background:var(--card)}
+.seg input:checked+span{background:var(--yellow);border-color:var(--yellow2);color:var(--ink)}
+.seg input:focus-visible+span{outline:2px solid var(--yellow2);outline-offset:2px}
+.rate{display:flex;gap:2px;align-items:center;border:0;padding:0;margin:12px 0 0}
+.rate legend{font-size:.9rem;color:var(--muted);font-weight:600;margin-bottom:4px;width:100%}
+.rate label{cursor:pointer;font-size:1.8rem;line-height:1;color:#E5D6BD}
+.rate label.on{color:var(--yellow2)}
 .rate input{position:absolute;opacity:0}
-.rate input:focus-visible+span{outline:2px solid var(--focus)}
-.notes{margin-top:18px}
-.attach{margin-top:18px}
-.attach h4{font-size:.875rem;font-weight:400;color:var(--muted);margin:0 0 6px}
-.pdfrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pdfname{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
-a.btn{text-decoration:none;display:inline-block;color:var(--ink)}
-dialog.reader{width:100vw;max-width:100vw;height:100%;max-height:100%;margin:0;border-radius:0;display:flex;flex-direction:column;background:var(--paper);
-  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-dialog.reader:not([open]){display:none}
-.rbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
-.rtitle{flex:1 1 200px;min-width:0;font:500 1rem/1.3 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rpage{color:var(--muted);font-size:.875rem;min-width:7em;text-align:center}
-.rbar .btn{padding:6px 12px}
-.rbody{flex:1;overflow:auto;padding:20px 12px 40px;background:var(--paper)}
-.rmsg{color:var(--muted);text-align:center;margin:40px auto;max-width:40ch}
-.ppage{margin:0 auto 16px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);position:relative}
-.ppage canvas{display:block;width:100%;height:100%}
-.file input{border:1px dashed var(--line);border-radius:8px;padding:10px;background:var(--paper);color:var(--ink);font-size:.9rem}
-.hint{color:var(--muted);font-size:.8125rem;margin:4px 0 0}
-.summary{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
-h3{font:600 1.15rem/1.3 var(--serif);margin:0}
-.sumnote{color:var(--muted);font-size:.85rem;margin:4px 0 12px}
-details{border-bottom:1px solid var(--line)}
-details summary{cursor:pointer;padding:10px 0;font:500 1rem/1.35 var(--serif);list-style-position:outside;margin-left:18px}
-details p{font:400 .975rem/1.7 var(--serif);margin:0 0 12px;max-width:66ch}
-.err{color:var(--danger);min-height:1.2em;margin:12px 0 0;font-size:.9rem}
-.actions{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.actions .sp{flex:1}
-@media (max-width:560px){
-  .grid{grid-template-columns:1fr}
-  .meta{display:none}
-  form{padding:18px}
-}
-@media (prefers-reduced-motion:reduce){.spine{transition:none}.spine:hover,.spine:focus-visible{transform:none}}
-
-/* toques de marrom e amarelo */
-.btn.primary{background:#6B4423;border-color:#6B4423;color:#FFF8E6}
-.btn.primary:hover{background:#8B5A2B;opacity:1}
-.chip.on{background:#F2C230!important;border-color:#C9971A!important;color:#3B2414!important}
-h1{color:#5C3A1E}
+.acts{display:flex;gap:8px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.acts .sp{flex:1}
+.err{color:#9B3B2A;min-height:1.2em;margin:6px 0 0;font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brown);color:#FFF8E6;padding:10px 16px;border-radius:10px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="application/json" id="state">{"books": [{"id": "jung", "title": "Os Arquétipos e o Inconsciente Coletivo", "author": "Carl Gustav Jung", "original": "Die Archetypen und das kollektive Unbewusste", "pages": 695, "lang": "Português", "status": "quero", "rating": 0, "notes": ""}, {"id": "orwell", "title": "A Revolução dos Bichos", "author": "George Orwell", "original": "Animal Farm", "pages": 164, "lang": "Português", "status": "quero", "rating": 0, "notes": ""}, {"id": "dostoievski", "title": "Crime e Castigo", "author": "Fiódor Dostoiévski", "original": "Преступление и наказание", "pages": 589, "lang": "Português", "status": "quero", "rating": 0, "notes": ""}, {"id": "fisher", "title": "Realismo Capitalista", "author": "Mark Fisher", "original": "Capitalist Realism: Is There No Alternative?", "pages": 88, "lang": "Inglês", "status": "quero", "rating": 0, "notes": "", "about": "Ensaio de 2009. Há edição brasileira pela Autonomia Literária.", "summary": [{"t": "1. É mais fácil imaginar o fim do mundo do que o fim do capitalismo", "s": "Fisher abre com o filme Filhos da Esperança (2006), cuja distopia não é um regime totalitário clássico, mas uma versão agravada do nosso próprio presente: a catástrofe não acontece de uma vez, ela vai sendo vivida aos poucos. A partir daí ele define o conceito central do livro. Realismo capitalista é a sensação disseminada de que o capitalismo é o único sistema econômico e político viável e, mais do que isso, de que já não conseguimos sequer imaginar uma alternativa coerente a ele.\n\nO autor retoma o “fim da história” de Fukuyama e o “último homem” de Nietzsche para descrever uma cultura que acha que já viu tudo e perdeu a capacidade de produzir o realmente novo. Com Deleuze e Guattari, descreve o capitalismo como uma força que dissolve crenças e rituais e converte tudo em valor de troca.\n\nUm conceito importante é o de “pré-corporação”: o mercado não apenas absorve a contracultura depois que ela surge, ele formata de antemão os desejos e estilos “alternativos”. Kurt Cobain é o exemplo de uma revolta que já nascia como produto. O hip hop comercial, o cinema de gângster e os romances de James Ellroy aparecem como formas culturais que tratam a brutalidade do mercado como a única “realidade” possível."}, {"t": "2. E se você fizesse um protesto e todo mundo viesse?", "s": "O capítulo mostra que o realismo capitalista convive muito bem com um anticapitalismo de fachada. Em Hollywood, o vilão costuma ser a “corporação malvada”, e isso não ameaça o sistema; ao contrário, reforça-o.\n\nO exemplo principal é Wall-E (2008). Fisher usa o conceito de interpassividade, de Robert Pfaller: o filme critica o consumismo por nós, e assim podemos continuar consumindo com a consciência tranquila. A ideologia capitalista, diz ele, não depende de convencer ninguém: basta que as pessoas ajam como se acreditassem, mesmo mantendo uma distância irônica ou cínica.\n\nO show Live 8 (2005) é analisado como um protesto que todos podiam apoiar porque não tinha adversário. A caridade de celebridades transforma problemas estruturais em questões de boa vontade individual e deixa as causas sistêmicas fora do debate."}, {"t": "3. O capitalismo e o Real", "s": "Fisher explica que o termo “realismo capitalista” já havia sido usado antes, como paródia do realismo socialista, mas que ele o amplia: trata-se de uma atmosfera difusa que condiciona a cultura, o trabalho e a educação e funciona como uma barreira invisível ao pensamento e à ação.\n\nPara ele, uma crítica apenas moral ao capitalismo não basta, porque a miséria e a guerra podem sempre ser apresentadas como parte inevitável da realidade. O caminho é mostrar que o sistema é inconsistente, que seu suposto “realismo” não se sustenta. O neoliberalismo teria naturalizado uma “ontologia empresarial”, na qual parece óbvio que saúde e educação devem funcionar como empresas.\n\nUsando a distinção de Lacan entre a “realidade” socialmente construída e o Real que a rompe, Fisher propõe pontos onde o sistema falha. A catástrofe ambiental é um candidato, mas costuma ser absorvida pela publicidade. Ele se concentra em dois outros: a epidemia de sofrimento psíquico, tratada como problema químico e individual, e a burocracia, que o neoliberalismo prometia eliminar."}, {"t": "4. Impotência reflexiva, imobilização e comunismo liberal", "s": "Com base em sua experiência como professor de jovens em um colégio de ensino técnico britânico, Fisher descreve estudantes que não são apáticos nem cínicos, mas sofrem de “impotência reflexiva”: sabem que as coisas vão mal e sabem que não podem mudar nada. Esse saber funciona como profecia autorrealizável.\n\nEle descreve a “hedonia depressiva”: não a incapacidade de sentir prazer, mas a incapacidade de fazer qualquer outra coisa além de buscá-lo. Depressão, dislexia e déficit de atenção são cada vez mais frequentes, e tratá-los apenas como questões individuais fecha a possibilidade de discutir suas causas sociais.\n\nRetomando Deleuze, o capítulo contrasta as sociedades disciplinares (escola, fábrica, prisão) com as sociedades de controle, em que a formação e o trabalho nunca terminam. Os alunos ficam presos entre o antigo papel de sujeitos disciplinados e o novo papel de consumidores de serviços. Por fim, Fisher critica o “comunismo liberal” descrito por Žižek: empresários como Bill Gates e George Soros, que combinam busca de lucro com filantropia e se apresentam como solução para os problemas que o próprio sistema cria."}, {"t": "5. 6 de outubro de 1979: “Não se apegue a nada”", "s": "O título vem de uma fala do personagem de Robert De Niro em Fogo contra Fogo (Heat, 1995). Fisher compara esse filme aos de máfia de Coppola e Scorsese para mostrar a passagem do fordismo ao pós-fordismo: em vez de famílias com tradição e território, equipes sem raízes, profissionais e descartáveis, numa cidade sem marcos.\n\nA data do título, citada pelo economista Christian Marazzi, marca a mudança de política monetária do Federal Reserve que ajudou a inaugurar a era do trabalho flexível. Com Richard Sennett, Fisher discute como a precariedade corrói o caráter e os vínculos: é difícil construir uma vida estável quando o emprego exige disponibilidade total e ausência de apego.\n\nO capítulo relaciona essas condições ao aumento do sofrimento psíquico e sugere que transtornos como o bipolar espelham os ciclos de euforia e depressão do próprio capitalismo. O argumento central é que a saúde mental precisa ser tratada também como questão política, e não apenas médica ou individual."}, {"t": "6. Tudo o que é sólido se desmancha em relações públicas: stalinismo de mercado e antiprodução burocrática", "s": "A partir do filme Como Enlouquecer seu Chefe (Office Space, 1999), Fisher mostra que a burocracia não desapareceu com o neoliberalismo; ela mudou de forma. Em vez de ordens diretas, há metas, auditorias, indicadores e exigências implícitas de “criatividade” e “expressão pessoal” no trabalho.\n\nEle chama isso de “stalinismo de mercado”: assim como no socialismo real, passa a importar mais a representação do desempenho do que o desempenho em si. Profissionais gastam cada vez mais tempo produzindo relatórios e evidências para avaliadores, como nas inspeções escolares britânicas, e cada vez menos tempo fazendo o trabalho que esses relatórios deveriam medir.\n\nCom o conceito lacaniano do “grande Outro” (a ficção coletiva que sustenta uma ordem social, tal como lido por Žižek), Fisher explica por que todos sabem que esses números são em parte encenação e, ainda assim, agem como se fossem verdadeiros. Kafka aparece como o grande cronista desse labirinto administrativo sem centro."}, {"t": "7. Capitalismo realista como trabalho do sonho e distúrbio de memória", "s": "Ser realista, antes, significava aceitar uma realidade sólida. Hoje significa adaptar-se a uma realidade infinitamente maleável, que pode ser reconfigurada a qualquer momento, como um documento digital sempre editável.\n\nFisher descreve um gerente que defendia com convicção uma versão dos fatos num dia e o oposto no dia seguinte, sem perceber a contradição; essa capacidade de esquecer seria uma estratégia de sobrevivência. O romance A Curva do Sonho, de Ursula K. Le Guin, sobre um homem cujos sonhos reescrevem o mundo, e a reinvenção política de Gordon Brown servem de exemplos.\n\nO capítulo usa a amnésia anterógrada (a incapacidade de formar novas memórias), tema de filmes como Amnésia, a trilogia Bourne e Brilho Eterno de uma Mente sem Lembranças, como metáfora de uma cultura que vive num presente contínuo, sem memória e sem projeto de futuro."}, {"t": "8. “Não há central de comando”", "s": "O Estado continua sendo culpado pelas falhas de um sistema que ele mesmo descentralizou. Fisher cita as enchentes de Tewkesbury, na Inglaterra, em 2007, e a crise bancária de 2008: a raiva se voltou contra o governo e contra indivíduos gananciosos, e não contra as causas sistêmicas. Para ele, isso desvia a atenção do problema real.\n\nO atendimento por call center é apresentado como a experiência típica de um capitalismo sem centro: ninguém é responsável, ninguém tem memória do caso, e a frustração acaba descarregada em um trabalhador que é tão impotente quanto o cliente.\n\nO mesmo ocorre com a crise ambiental: quando se diz que todos são responsáveis, por exemplo pela reciclagem, na prática ninguém é. Fisher usa o filme A Trama (The Parallax View) para mostrar que o problema não é uma conspiração escondida que poderia ser desmascarada, mas uma estrutura impessoal em que a responsabilidade se dilui."}, {"t": "9. Supernanny marxista", "s": "O programa de TV Supernanny serve de ponto de partida: os problemas das famílias vêm menos das crianças e mais de pais que cedem a todas as vontades para evitar conflito. Fisher vê nisso a crise da autoridade num capitalismo que identifica desejo com interesse e transforma o prazer em obrigação.\n\nUma “supernanny marxista” olharia para as causas estruturais que produzem sempre o mesmo resultado, e não para cada família isoladamente. O autor defende uma nova forma de limite, coletiva e não autoritária, como resposta tanto ao sofrimento psíquico quanto à crise ambiental, que exige alguma forma de racionamento.\n\nComo programa, propõe retirar a lógica empresarial dos serviços públicos, transformar o sofrimento psíquico em antagonismo político e aproveitar a crise de 2008 como abertura. O livro termina com uma nota de esperança: justamente porque o realismo capitalista parece total, mesmo pequenos acontecimentos podem reabrir o horizonte do que parece possível."}]}, {"id": "mainardi", "title": "Está surgindo uma nova tendência na atitude da Geração Z em relação à igualdade de gênero?", "author": "Caterina Mainardi", "original": "Is a new trend emerging in the attitude towards gender equality in Generation Z members?", "pages": 55, "lang": "Inglês", "status": "quero", "rating": 0, "notes": "", "about": "Tese de graduação em Psicologia, Università della Valle d’Aosta, ano letivo 2025/2026.", "summary": [{"t": "Introdução", "s": "A tese pergunta se está surgindo uma nova tendência nas atitudes da Geração Z em relação à igualdade de gênero, com atenção especial às diferenças entre homens e mulheres jovens e às explicações para elas.\n\nA autora fez uma revisão de literatura em bases como Google Scholar, Scopus, Web of Science, PubMed e PsycINFO. Ela situa o tema numa trajetória histórica em que cada geração, dos Baby Boomers aos Millennials, foi mais igualitária que a anterior. O argumento central é que é preciso abandonar a oposição simples entre “progresso” e “retrocesso” e olhar para a interação entre mudança geracional, diferenças de gênero, socialização e ambiente digital."}, {"t": "1.1 Desenvolvimento da identidade em ambientes digitais", "s": "Com base em Erikson, Marcia e Bronfenbrenner, a autora argumenta que a formação de identidade na Geração Z é mais fluida e não linear: os jovens alternam repetidamente entre fases de exploração e de compromisso. As redes sociais funcionam ao mesmo tempo como um “microssistema virtual” de convivência entre pares e como força cultural global.\n\nO ambiente digital amplia as possibilidades de pertencimento, sobretudo para quem se sente isolado no meio offline, mas também traz comparação social constante, medo de ficar de fora (FOMO) e cyberbullying. Um estudo com 408 jovens indica que o tempo de tela, por si só, não prevê pior bem-estar; o fator mais forte é o apoio social. Um estilo parental acolhedor e com limites claros aparece como proteção."}, {"t": "1.2 Valores, crenças e características psicossociais", "s": "Seguindo Roni (2025), o capítulo organiza o perfil da geração em quatro eixos: valorização da colaboração e da diversidade; conectividade permanente e seus estressores; uma crise de saúde mental (35% dos adolescentes americanos de 12 a 17 anos já tiveram depressão maior ou grave, taxa que dobrou em uma década); e forte engajamento em causas sociais, acompanhado de ansiedade climática.\n\nA autora destaca também o estigma geracional (a imagem do jovem “frágil” ou “mimado”) e o efeito da ameaça do estereótipo. As diferenças por gênero já aparecem aqui: 53% das mulheres da Geração Z se dizem feministas, contra 32% dos homens, e os homens relatam mais isolamento e buscam menos ajuda psicológica."}, {"t": "1.3 Contradições internas", "s": "São apontadas quatro contradições. A primeira: a geração que mais valoriza a diversidade tem, entre seus homens, atitudes de gênero mais conservadoras que as de gerações anteriores em alguns indicadores (por exemplo, 28% acham que um homem que cuida da casa é “menos homem”, contra 12% dos homens Boomers). A segunda: a abertura para falar de saúde mental convive com o estoicismo emocional promovido pela manosfera.\n\nA terceira: o discurso meritocrático convive com estereótipos de gênero automáticos nas avaliações práticas. A quarta: 59% da Geração Z percebe tensão entre homens e mulheres no seu país (contra 40% dos Boomers), embora a mesma geração diga valorizar a igualdade."}, {"t": "1.4 Mudanças de atitude entre gerações", "s": "O capítulo traça a liberalização progressiva das atitudes de gênero dos Boomers à Geração X e aos Millennials, impulsionada pela expansão do ensino superior, pela institucionalização de normas de igualdade e pelos movimentos feministas.\n\nA novidade da Geração Z seria uma configuração sem precedente: as mulheres continuam a tendência de liberalização, enquanto parte dos homens se afasta dela. A autora associa essa divergência a ecossistemas digitais que, desde meados da década de 2010, direcionam homens e mulheres jovens para conteúdos e normas diferentes."}, {"t": "2. Conceito de gênero e como medi-lo", "s": "O capítulo começa pela distinção entre sexo e gênero, com Simone de Beauvoir, Judith Butler (gênero como performance repetida) e Gayle Rubin (sistema sexo/gênero).\n\nEm seguida apresenta o estudo de Nennstiel e Siegert (2026), com 82.187 jovens de 24 países europeus, que mede oito dimensões distintas de atitudes de gênero. Um achado importante é que essas dimensões não se reduzem a uma escala única: alguém pode ser igualitário sobre a divisão de tarefas domésticas e conservador sobre autoridade profissional."}, {"t": "2.1.1 O paradoxo entre igualdade declarada e resistência na prática", "s": "Na pesquisa Ipsos e King’s College London de 2025 (30 países, 23.765 pessoas), 68% dizem que a igualdade de gênero é importante para elas. Mas metade acha que a igualdade já avançou o suficiente no seu país, e 45% concordam que a promoção da igualdade das mulheres passou a discriminar os homens.\n\nPor geração, a Geração Z não aparece como a mais progressista nesses indicadores. A série de 2019 a 2025 mostra alta das posições de resistência até 2023–2024 e um recuo parcial em 2025, ainda acima do patamar de 2019. Só 42% esperam avanços significativos nos próximos cinco anos."}, {"t": "2.1.2 A lacuna de gênero dentro da geração", "s": "Os números mais marcantes estão na diferença entre homens e mulheres da própria Geração Z: identificação feminista de 53% entre elas e 32% entre eles (21 pontos, o triplo da diferença entre os Boomers); 57% dos homens contra 36% das mulheres acham que a igualdade passou a discriminar os homens; 59% contra 36% acham que se pede demais dos homens.\n\nHomens e mulheres também descrevem de forma oposta suas experiências na escola e no trabalho. Na Europa, países mais igualitários nem sempre têm lacunas menores; em algumas dimensões, a lacuna é até maior. No voto, homens jovens aparecem sobrerrepresentados na direita radical e mulheres jovens migram para partidos de esquerda e verdes, o que Campbell e Cowper-Coles chamam de passagem “de uma lacuna a um abismo”."}, {"t": "2.1.3 Estereótipos na prática: o caso do empreendedorismo", "s": "Um estudo qualitativo (Duong et al., 2025) mostra que jovens da Geração Z defendem uma avaliação de projetos baseada só em mérito e resultados, mas, na prática, exigem mais provas das mulheres e interpretam a mesma confiança ou o mesmo fracasso de forma diferente conforme o gênero.\n\nEles reconhecem o viés como herança de gerações anteriores, mas reconhecer não basta para eliminá-lo. As mulheres carregam a consciência do estereótipo e isso afeta suas aspirações; os homens mal percebem o gênero como fator relevante. A conclusão é que o compromisso declarado com a igualdade não garante julgamentos igualitários."}, {"t": "2.2 Backlash e polarização", "s": "A autora retoma Susan Faludi (o backlash cresce na proporção dos avanços percebidos) e a teoria da reação cultural de Inglehart e Norris. Com Betts Razavi (2024), defende que há um “desvio de trajetória” estatisticamente relevante, e não uma oscilação comum.\n\nEla ressalva que o fenômeno não é uniforme nem irreversível e varia entre países e sistemas políticos. A percepção de desvantagem masculina funciona menos como dado objetivo e mais como lente interpretativa, alimentada por mudanças no ensino superior, desindustrialização e precariedade. A polarização seria qualitativamente nova: mulheres jovens expostas a ambientes universitários igualitários, parte dos homens a ecossistemas digitais hierárquicos. Isso desafia as teorias de que o desenvolvimento econômico gera automaticamente atitudes mais progressistas."}, {"t": "3.1 Mecanismos psicológicos das redes sociais", "s": "O capítulo trata as redes como contexto de formação de identidade, sem atribuir a elas causalidade única. Os mecanismos discutidos são a comparação social (Festinger), o ciclo de autoapresentação e validação por curtidas, o FOMO e a busca de pertencimento; dois terços dos homens jovens dizem sentir que ninguém os conhece de verdade.\n\nA curadoria algorítmica personaliza o conteúdo e pode deslocar o usuário aos poucos, de vídeos sobre academia, finanças ou relacionamentos para narrativas mais conservadoras sobre gênero, sem um momento claro de “conversão”. Para mulheres, a comparação tende a girar em torno da aparência; para homens, em torno de status, força e sucesso."}, {"t": "3.2 Narrativas de masculinidade e manosfera", "s": "A manosfera é descrita como um conjunto heterogêneo (grupos de direitos dos homens, incels, “red pill”, artistas da sedução, tradicionalistas) unido por uma narrativa: a mudança nas relações de gênero ameaçaria os homens, e o feminismo seria culpado pela perda de status masculino.\n\nUm estudo de 24 vídeos de influenciadores estonianos no TikTok mostra essas ideias embutidas em conteúdo de estilo de vida. O apelo é explicado por necessidades de reconhecimento e de explicações simples para solidão e insegurança. Dados citados pela ONU Mulheres indicam que jovens que seguem esses influenciadores relatam mais sensação de inutilidade e procuram menos ajuda psicológica. A autora pede cautela: assistir a esse conteúdo não torna alguém misógino, e os estudos disponíveis não provam causalidade."}, {"t": "3.3 Manipulação nas redes e experiências de gênero", "s": "As mulheres jovens também são afetadas: comparação baseada na aparência, conteúdo que apresenta a feminilidade tradicional como estilo de vida e exposição a assédio e abusos com uso de IA, como deepfakes. Entre as mulheres da Geração Z, 18% concordam que a esposa deve sempre obedecer ao marido, contra 6% das mulheres Boomers.\n\nA autora fala em “bifurcação digital”: homens e mulheres recebem ambientes informativos cada vez mais diferentes, e as redes são a principal fonte de notícias para 70% das mulheres e 62% dos homens da geração. A conclusão do capítulo é que as redes amplificam e tornam mais visíveis crenças já existentes, mas não explicam sozinhas a mudança de atitudes."}, {"t": "Conclusões", "s": "A tese conclui que há uma transformação real, mas que ela é mais bem descrita como polarização interna do que como reversão geracional uniforme: continuidade progressista entre as mulheres e ruptura em parte dos homens. As atitudes de gênero são multidimensionais e as maiores diferenças aparecem em discriminação, mercado de trabalho, importância política da igualdade e percepção de desvantagem masculina.\n\nComo limitações, a autora cita o predomínio de dados transversais e autodeclarados, a heterogeneidade de amostras e métodos e a velocidade com que as plataformas mudam. Sugere pesquisas futuras que verifiquem se a divergência é passageira ou o início de uma reconfiguração duradoura."}, {"t": "Pontos de atenção na leitura", "s": "Alguns números variam ao longo do texto. A proporção de homens da Geração Z que acham que a igualdade discrimina os homens aparece como 57% e também como 60%, e a das mulheres como 36% e 40%. As fontes Ipsos de 2024, 2025 e 2026 às vezes são citadas para os mesmos dados.\n\nHá também uma diferença de tom entre capítulos: o capítulo 1 afirma que o consumo de conteúdo da manosfera “produz” atitudes conservadoras, enquanto o capítulo 3 e as conclusões dizem, com mais cautela, que os estudos não demonstram causalidade. Vale conferir os dados nas fontes originais antes de citá-los."}]}], "updatedAt": 1796142873124}</script>
-<script id="app">
+<div id="app"></div>
+<script type="application/json" id="dados">{"books": [{"id": "jung", "title": "Os Arquétipos e o Inconsciente Coletivo", "author": "Carl Gustav Jung", "original": "Die Archetypen und das kollektive Unbewusste", "pages": 695, "lang": "Português", "status": "quero", "rating": 0, "notes": "", "type": "livro", "resumo": "Coletânea de ensaios em que Jung apresenta o inconsciente coletivo: uma camada da psique que não vem da experiência pessoal, mas é comum a toda a humanidade. Dentro dela estão os arquétipos, padrões universais que aparecem em mitos, sonhos, religiões e contos populares, como a Grande Mãe, o Velho Sábio, a Criança Divina, o Trickster, a anima e o animus.\n\nO livro mistura teoria, casos clínicos e simbologia comparada para mostrar como essas imagens influenciam o comportamento e as emoções. Também descreve a individuação, o processo pelo qual a pessoa reconhece e integra conteúdos inconscientes para se tornar um indivíduo inteiro."}, {"id": "orwell", "title": "A Revolução dos Bichos", "author": "George Orwell", "original": "Animal Farm", "pages": 164, "lang": "Português", "status": "quero", "rating": 0, "notes": "", "type": "livro", "resumo": "Fábula satírica publicada em 1945. Os animais de uma granja se revoltam contra o fazendeiro, expulsam-no e criam uma comunidade baseada na igualdade, com mandamentos escritos na parede do celeiro.\n\nAos poucos, os porcos, que se consideram mais inteligentes, concentram o poder. Napoleão expulsa o rival Bola-de-Neve, usa cães como polícia e um porco porta-voz como máquina de propaganda, reescreve as regras e a própria história da revolução. O cavalo Sansão, símbolo do trabalhador leal, se esgota de trabalhar e é traído. No fim, os porcos se tornam indistinguíveis dos antigos donos humanos.\n\nÉ uma alegoria da Revolução Russa e do stalinismo, sobre como o poder corrompe e como a manipulação da linguagem sustenta a opressão."}, {"id": "dostoievski", "title": "Crime e Castigo", "author": "Fiódor Dostoiévski", "original": "Преступление и наказание", "pages": 589, "lang": "Português", "status": "quero", "rating": 0, "notes": "", "type": "livro", "resumo": "Romance de 1866. Raskólnikov, ex-estudante pobre em São Petersburgo, convence-se de que pessoas extraordinárias teriam o direito de passar por cima da moral em nome de um bem maior, e mata uma velha agiota. Sem planejar, mata também a irmã dela.\n\nO livro acompanha menos o crime e mais o castigo interior: febre, paranoia, culpa e o jogo de gato e rato com o investigador Porfiri. Ao lado dele estão Sônia, jovem que se sacrifica pela família e representa fé e compaixão, a mãe e a irmã Dúnia, e o inquietante Svidrigáilov.\n\nPor fim, Raskólnikov confessa e é enviado para a Sibéria, onde, com Sônia, começa um caminho de possível redenção. Temas centrais: culpa, livre-arbítrio, os limites da razão e a regeneração moral."}, {"id": "fisher", "title": "Realismo Capitalista", "author": "Mark Fisher", "original": "Capitalist Realism: Is There No Alternative?", "pages": 88, "lang": "Inglês", "status": "quero", "rating": 0, "notes": "", "about": "Ensaio de 2009. Há edição brasileira pela Autonomia Literária.", "summary": [{"t": "1. É mais fácil imaginar o fim do mundo do que o fim do capitalismo", "s": "Fisher abre com o filme Filhos da Esperança (2006), cuja distopia não é um regime totalitário clássico, mas uma versão agravada do nosso próprio presente: a catástrofe não acontece de uma vez, ela vai sendo vivida aos poucos. A partir daí ele define o conceito central do livro. Realismo capitalista é a sensação disseminada de que o capitalismo é o único sistema econômico e político viável e, mais do que isso, de que já não conseguimos sequer imaginar uma alternativa coerente a ele.\n\nO autor retoma o “fim da história” de Fukuyama e o “último homem” de Nietzsche para descrever uma cultura que acha que já viu tudo e perdeu a capacidade de produzir o realmente novo. Com Deleuze e Guattari, descreve o capitalismo como uma força que dissolve crenças e rituais e converte tudo em valor de troca.\n\nUm conceito importante é o de “pré-corporação”: o mercado não apenas absorve a contracultura depois que ela surge, ele formata de antemão os desejos e estilos “alternativos”. Kurt Cobain é o exemplo de uma revolta que já nascia como produto. O hip hop comercial, o cinema de gângster e os romances de James Ellroy aparecem como formas culturais que tratam a brutalidade do mercado como a única “realidade” possível."}, {"t": "2. E se você fizesse um protesto e todo mundo viesse?", "s": "O capítulo mostra que o realismo capitalista convive muito bem com um anticapitalismo de fachada. Em Hollywood, o vilão costuma ser a “corporação malvada”, e isso não ameaça o sistema; ao contrário, reforça-o.\n\nO exemplo principal é Wall-E (2008). Fisher usa o conceito de interpassividade, de Robert Pfaller: o filme critica o consumismo por nós, e assim podemos continuar consumindo com a consciência tranquila. A ideologia capitalista, diz ele, não depende de convencer ninguém: basta que as pessoas ajam como se acreditassem, mesmo mantendo uma distância irônica ou cínica.\n\nO show Live 8 (2005) é analisado como um protesto que todos podiam apoiar porque não tinha adversário. A caridade de celebridades transforma problemas estruturais em questões de boa vontade individual e deixa as causas sistêmicas fora do debate."}, {"t": "3. O capitalismo e o Real", "s": "Fisher explica que o termo “realismo capitalista” já havia sido usado antes, como paródia do realismo socialista, mas que ele o amplia: trata-se de uma atmosfera difusa que condiciona a cultura, o trabalho e a educação e funciona como uma barreira invisível ao pensamento e à ação.\n\nPara ele, uma crítica apenas moral ao capitalismo não basta, porque a miséria e a guerra podem sempre ser apresentadas como parte inevitável da realidade. O caminho é mostrar que o sistema é inconsistente, que seu suposto “realismo” não se sustenta. O neoliberalismo teria naturalizado uma “ontologia empresarial”, na qual parece óbvio que saúde e educação devem funcionar como empresas.\n\nUsando a distinção de Lacan entre a “realidade” socialmente construída e o Real que a rompe, Fisher propõe pontos onde o sistema falha. A catástrofe ambiental é um candidato, mas costuma ser absorvida pela publicidade. Ele se concentra em dois outros: a epidemia de sofrimento psíquico, tratada como problema químico e individual, e a burocracia, que o neoliberalismo prometia eliminar."}, {"t": "4. Impotência reflexiva, imobilização e comunismo liberal", "s": "Com base em sua experiência como professor de jovens em um colégio de ensino técnico britânico, Fisher descreve estudantes que não são apáticos nem cínicos, mas sofrem de “impotência reflexiva”: sabem que as coisas vão mal e sabem que não podem mudar nada. Esse saber funciona como profecia autorrealizável.\n\nEle descreve a “hedonia depressiva”: não a incapacidade de sentir prazer, mas a incapacidade de fazer qualquer outra coisa além de buscá-lo. Depressão, dislexia e déficit de atenção são cada vez mais frequentes, e tratá-los apenas como questões individuais fecha a possibilidade de discutir suas causas sociais.\n\nRetomando Deleuze, o capítulo contrasta as sociedades disciplinares (escola, fábrica, prisão) com as sociedades de controle, em que a formação e o trabalho nunca terminam. Os alunos ficam presos entre o antigo papel de sujeitos disciplinados e o novo papel de consumidores de serviços. Por fim, Fisher critica o “comunismo liberal” descrito por Žižek: empresários como Bill Gates e George Soros, que combinam busca de lucro com filantropia e se apresentam como solução para os problemas que o próprio sistema cria."}, {"t": "5. 6 de outubro de 1979: “Não se apegue a nada”", "s": "O título vem de uma fala do personagem de Robert De Niro em Fogo contra Fogo (Heat, 1995). Fisher compara esse filme aos de máfia de Coppola e Scorsese para mostrar a passagem do fordismo ao pós-fordismo: em vez de famílias com tradição e território, equipes sem raízes, profissionais e descartáveis, numa cidade sem marcos.\n\nA data do título, citada pelo economista Christian Marazzi, marca a mudança de política monetária do Federal Reserve que ajudou a inaugurar a era do trabalho flexível. Com Richard Sennett, Fisher discute como a precariedade corrói o caráter e os vínculos: é difícil construir uma vida estável quando o emprego exige disponibilidade total e ausência de apego.\n\nO capítulo relaciona essas condições ao aumento do sofrimento psíquico e sugere que transtornos como o bipolar espelham os ciclos de euforia e depressão do próprio capitalismo. O argumento central é que a saúde mental precisa ser tratada também como questão política, e não apenas médica ou individual."}, {"t": "6. Tudo o que é sólido se desmancha em relações públicas: stalinismo de mercado e antiprodução burocrática", "s": "A partir do filme Como Enlouquecer seu Chefe (Office Space, 1999), Fisher mostra que a burocracia não desapareceu com o neoliberalismo; ela mudou de forma. Em vez de ordens diretas, há metas, auditorias, indicadores e exigências implícitas de “criatividade” e “expressão pessoal” no trabalho.\n\nEle chama isso de “stalinismo de mercado”: assim como no socialismo real, passa a importar mais a representação do desempenho do que o desempenho em si. Profissionais gastam cada vez mais tempo produzindo relatórios e evidências para avaliadores, como nas inspeções escolares britânicas, e cada vez menos tempo fazendo o trabalho que esses relatórios deveriam medir.\n\nCom o conceito lacaniano do “grande Outro” (a ficção coletiva que sustenta uma ordem social, tal como lido por Žižek), Fisher explica por que todos sabem que esses números são em parte encenação e, ainda assim, agem como se fossem verdadeiros. Kafka aparece como o grande cronista desse labirinto administrativo sem centro."}, {"t": "7. Capitalismo realista como trabalho do sonho e distúrbio de memória", "s": "Ser realista, antes, significava aceitar uma realidade sólida. Hoje significa adaptar-se a uma realidade infinitamente maleável, que pode ser reconfigurada a qualquer momento, como um documento digital sempre editável.\n\nFisher descreve um gerente que defendia com convicção uma versão dos fatos num dia e o oposto no dia seguinte, sem perceber a contradição; essa capacidade de esquecer seria uma estratégia de sobrevivência. O romance A Curva do Sonho, de Ursula K. Le Guin, sobre um homem cujos sonhos reescrevem o mundo, e a reinvenção política de Gordon Brown servem de exemplos.\n\nO capítulo usa a amnésia anterógrada (a incapacidade de formar novas memórias), tema de filmes como Amnésia, a trilogia Bourne e Brilho Eterno de uma Mente sem Lembranças, como metáfora de uma cultura que vive num presente contínuo, sem memória e sem projeto de futuro."}, {"t": "8. “Não há central de comando”", "s": "O Estado continua sendo culpado pelas falhas de um sistema que ele mesmo descentralizou. Fisher cita as enchentes de Tewkesbury, na Inglaterra, em 2007, e a crise bancária de 2008: a raiva se voltou contra o governo e contra indivíduos gananciosos, e não contra as causas sistêmicas. Para ele, isso desvia a atenção do problema real.\n\nO atendimento por call center é apresentado como a experiência típica de um capitalismo sem centro: ninguém é responsável, ninguém tem memória do caso, e a frustração acaba descarregada em um trabalhador que é tão impotente quanto o cliente.\n\nO mesmo ocorre com a crise ambiental: quando se diz que todos são responsáveis, por exemplo pela reciclagem, na prática ninguém é. Fisher usa o filme A Trama (The Parallax View) para mostrar que o problema não é uma conspiração escondida que poderia ser desmascarada, mas uma estrutura impessoal em que a responsabilidade se dilui."}, {"t": "9. Supernanny marxista", "s": "O programa de TV Supernanny serve de ponto de partida: os problemas das famílias vêm menos das crianças e mais de pais que cedem a todas as vontades para evitar conflito. Fisher vê nisso a crise da autoridade num capitalismo que identifica desejo com interesse e transforma o prazer em obrigação.\n\nUma “supernanny marxista” olharia para as causas estruturais que produzem sempre o mesmo resultado, e não para cada família isoladamente. O autor defende uma nova forma de limite, coletiva e não autoritária, como resposta tanto ao sofrimento psíquico quanto à crise ambiental, que exige alguma forma de racionamento.\n\nComo programa, propõe retirar a lógica empresarial dos serviços públicos, transformar o sofrimento psíquico em antagonismo político e aproveitar a crise de 2008 como abertura. O livro termina com uma nota de esperança: justamente porque o realismo capitalista parece total, mesmo pequenos acontecimentos podem reabrir o horizonte do que parece possível."}], "type": "livro", "resumo": "Ensaio curto em que Mark Fisher chama de realismo capitalista a sensação, muito difundida, de que não existe alternativa ao capitalismo: parece mais fácil imaginar o fim do mundo do que o fim desse sistema.\n\nFisher mostra como a cultura absorve até a crítica e a transforma em mercadoria, descreve a \"impotência reflexiva\" de estudantes que sabem que algo vai mal mas acham que nada pode mudar, critica a burocracia de metas e avaliações que se espalhou em escolas e empresas e aponta a privatização do sofrimento: problemas de saúde mental tratados só como questão individual, e não social.\n\nPara ele, crises como a ambiental, a da saúde mental e a da burocracia são brechas por onde é possível voltar a imaginar outras formas de organizar a sociedade."}, {"id": "mainardi", "title": "Está surgindo uma nova tendência na atitude da Geração Z em relação à igualdade de gênero?", "author": "Caterina Mainardi", "original": "Is a new trend emerging in the attitude towards gender equality in Generation Z members?", "pages": 55, "lang": "Inglês", "status": "quero", "rating": 0, "notes": "", "about": "Tese de graduação em Psicologia, Università della Valle d’Aosta, ano letivo 2025/2026.", "summary": [{"t": "Introdução", "s": "A tese pergunta se está surgindo uma nova tendência nas atitudes da Geração Z em relação à igualdade de gênero, com atenção especial às diferenças entre homens e mulheres jovens e às explicações para elas.\n\nA autora fez uma revisão de literatura em bases como Google Scholar, Scopus, Web of Science, PubMed e PsycINFO. Ela situa o tema numa trajetória histórica em que cada geração, dos Baby Boomers aos Millennials, foi mais igualitária que a anterior. O argumento central é que é preciso abandonar a oposição simples entre “progresso” e “retrocesso” e olhar para a interação entre mudança geracional, diferenças de gênero, socialização e ambiente digital."}, {"t": "1.1 Desenvolvimento da identidade em ambientes digitais", "s": "Com base em Erikson, Marcia e Bronfenbrenner, a autora argumenta que a formação de identidade na Geração Z é mais fluida e não linear: os jovens alternam repetidamente entre fases de exploração e de compromisso. As redes sociais funcionam ao mesmo tempo como um “microssistema virtual” de convivência entre pares e como força cultural global.\n\nO ambiente digital amplia as possibilidades de pertencimento, sobretudo para quem se sente isolado no meio offline, mas também traz comparação social constante, medo de ficar de fora (FOMO) e cyberbullying. Um estudo com 408 jovens indica que o tempo de tela, por si só, não prevê pior bem-estar; o fator mais forte é o apoio social. Um estilo parental acolhedor e com limites claros aparece como proteção."}, {"t": "1.2 Valores, crenças e características psicossociais", "s": "Seguindo Roni (2025), o capítulo organiza o perfil da geração em quatro eixos: valorização da colaboração e da diversidade; conectividade permanente e seus estressores; uma crise de saúde mental (35% dos adolescentes americanos de 12 a 17 anos já tiveram depressão maior ou grave, taxa que dobrou em uma década); e forte engajamento em causas sociais, acompanhado de ansiedade climática.\n\nA autora destaca também o estigma geracional (a imagem do jovem “frágil” ou “mimado”) e o efeito da ameaça do estereótipo. As diferenças por gênero já aparecem aqui: 53% das mulheres da Geração Z se dizem feministas, contra 32% dos homens, e os homens relatam mais isolamento e buscam menos ajuda psicológica."}, {"t": "1.3 Contradições internas", "s": "São apontadas quatro contradições. A primeira: a geração que mais valoriza a diversidade tem, entre seus homens, atitudes de gênero mais conservadoras que as de gerações anteriores em alguns indicadores (por exemplo, 28% acham que um homem que cuida da casa é “menos homem”, contra 12% dos homens Boomers). A segunda: a abertura para falar de saúde mental convive com o estoicismo emocional promovido pela manosfera.\n\nA terceira: o discurso meritocrático convive com estereótipos de gênero automáticos nas avaliações práticas. A quarta: 59% da Geração Z percebe tensão entre homens e mulheres no seu país (contra 40% dos Boomers), embora a mesma geração diga valorizar a igualdade."}, {"t": "1.4 Mudanças de atitude entre gerações", "s": "O capítulo traça a liberalização progressiva das atitudes de gênero dos Boomers à Geração X e aos Millennials, impulsionada pela expansão do ensino superior, pela institucionalização de normas de igualdade e pelos movimentos feministas.\n\nA novidade da Geração Z seria uma configuração sem precedente: as mulheres continuam a tendência de liberalização, enquanto parte dos homens se afasta dela. A autora associa essa divergência a ecossistemas digitais que, desde meados da década de 2010, direcionam homens e mulheres jovens para conteúdos e normas diferentes."}, {"t": "2. Conceito de gênero e como medi-lo", "s": "O capítulo começa pela distinção entre sexo e gênero, com Simone de Beauvoir, Judith Butler (gênero como performance repetida) e Gayle Rubin (sistema sexo/gênero).\n\nEm seguida apresenta o estudo de Nennstiel e Siegert (2026), com 82.187 jovens de 24 países europeus, que mede oito dimensões distintas de atitudes de gênero. Um achado importante é que essas dimensões não se reduzem a uma escala única: alguém pode ser igualitário sobre a divisão de tarefas domésticas e conservador sobre autoridade profissional."}, {"t": "2.1.1 O paradoxo entre igualdade declarada e resistência na prática", "s": "Na pesquisa Ipsos e King’s College London de 2025 (30 países, 23.765 pessoas), 68% dizem que a igualdade de gênero é importante para elas. Mas metade acha que a igualdade já avançou o suficiente no seu país, e 45% concordam que a promoção da igualdade das mulheres passou a discriminar os homens.\n\nPor geração, a Geração Z não aparece como a mais progressista nesses indicadores. A série de 2019 a 2025 mostra alta das posições de resistência até 2023–2024 e um recuo parcial em 2025, ainda acima do patamar de 2019. Só 42% esperam avanços significativos nos próximos cinco anos."}, {"t": "2.1.2 A lacuna de gênero dentro da geração", "s": "Os números mais marcantes estão na diferença entre homens e mulheres da própria Geração Z: identificação feminista de 53% entre elas e 32% entre eles (21 pontos, o triplo da diferença entre os Boomers); 57% dos homens contra 36% das mulheres acham que a igualdade passou a discriminar os homens; 59% contra 36% acham que se pede demais dos homens.\n\nHomens e mulheres também descrevem de forma oposta suas experiências na escola e no trabalho. Na Europa, países mais igualitários nem sempre têm lacunas menores; em algumas dimensões, a lacuna é até maior. No voto, homens jovens aparecem sobrerrepresentados na direita radical e mulheres jovens migram para partidos de esquerda e verdes, o que Campbell e Cowper-Coles chamam de passagem “de uma lacuna a um abismo”."}, {"t": "2.1.3 Estereótipos na prática: o caso do empreendedorismo", "s": "Um estudo qualitativo (Duong et al., 2025) mostra que jovens da Geração Z defendem uma avaliação de projetos baseada só em mérito e resultados, mas, na prática, exigem mais provas das mulheres e interpretam a mesma confiança ou o mesmo fracasso de forma diferente conforme o gênero.\n\nEles reconhecem o viés como herança de gerações anteriores, mas reconhecer não basta para eliminá-lo. As mulheres carregam a consciência do estereótipo e isso afeta suas aspirações; os homens mal percebem o gênero como fator relevante. A conclusão é que o compromisso declarado com a igualdade não garante julgamentos igualitários."}, {"t": "2.2 Backlash e polarização", "s": "A autora retoma Susan Faludi (o backlash cresce na proporção dos avanços percebidos) e a teoria da reação cultural de Inglehart e Norris. Com Betts Razavi (2024), defende que há um “desvio de trajetória” estatisticamente relevante, e não uma oscilação comum.\n\nEla ressalva que o fenômeno não é uniforme nem irreversível e varia entre países e sistemas políticos. A percepção de desvantagem masculina funciona menos como dado objetivo e mais como lente interpretativa, alimentada por mudanças no ensino superior, desindustrialização e precariedade. A polarização seria qualitativamente nova: mulheres jovens expostas a ambientes universitários igualitários, parte dos homens a ecossistemas digitais hierárquicos. Isso desafia as teorias de que o desenvolvimento econômico gera automaticamente atitudes mais progressistas."}, {"t": "3.1 Mecanismos psicológicos das redes sociais", "s": "O capítulo trata as redes como contexto de formação de identidade, sem atribuir a elas causalidade única. Os mecanismos discutidos são a comparação social (Festinger), o ciclo de autoapresentação e validação por curtidas, o FOMO e a busca de pertencimento; dois terços dos homens jovens dizem sentir que ninguém os conhece de verdade.\n\nA curadoria algorítmica personaliza o conteúdo e pode deslocar o usuário aos poucos, de vídeos sobre academia, finanças ou relacionamentos para narrativas mais conservadoras sobre gênero, sem um momento claro de “conversão”. Para mulheres, a comparação tende a girar em torno da aparência; para homens, em torno de status, força e sucesso."}, {"t": "3.2 Narrativas de masculinidade e manosfera", "s": "A manosfera é descrita como um conjunto heterogêneo (grupos de direitos dos homens, incels, “red pill”, artistas da sedução, tradicionalistas) unido por uma narrativa: a mudança nas relações de gênero ameaçaria os homens, e o feminismo seria culpado pela perda de status masculino.\n\nUm estudo de 24 vídeos de influenciadores estonianos no TikTok mostra essas ideias embutidas em conteúdo de estilo de vida. O apelo é explicado por necessidades de reconhecimento e de explicações simples para solidão e insegurança. Dados citados pela ONU Mulheres indicam que jovens que seguem esses influenciadores relatam mais sensação de inutilidade e procuram menos ajuda psicológica. A autora pede cautela: assistir a esse conteúdo não torna alguém misógino, e os estudos disponíveis não provam causalidade."}, {"t": "3.3 Manipulação nas redes e experiências de gênero", "s": "As mulheres jovens também são afetadas: comparação baseada na aparência, conteúdo que apresenta a feminilidade tradicional como estilo de vida e exposição a assédio e abusos com uso de IA, como deepfakes. Entre as mulheres da Geração Z, 18% concordam que a esposa deve sempre obedecer ao marido, contra 6% das mulheres Boomers.\n\nA autora fala em “bifurcação digital”: homens e mulheres recebem ambientes informativos cada vez mais diferentes, e as redes são a principal fonte de notícias para 70% das mulheres e 62% dos homens da geração. A conclusão do capítulo é que as redes amplificam e tornam mais visíveis crenças já existentes, mas não explicam sozinhas a mudança de atitudes."}, {"t": "Conclusões", "s": "A tese conclui que há uma transformação real, mas que ela é mais bem descrita como polarização interna do que como reversão geracional uniforme: continuidade progressista entre as mulheres e ruptura em parte dos homens. As atitudes de gênero são multidimensionais e as maiores diferenças aparecem em discriminação, mercado de trabalho, importância política da igualdade e percepção de desvantagem masculina.\n\nComo limitações, a autora cita o predomínio de dados transversais e autodeclarados, a heterogeneidade de amostras e métodos e a velocidade com que as plataformas mudam. Sugere pesquisas futuras que verifiquem se a divergência é passageira ou o início de uma reconfiguração duradoura."}, {"t": "Pontos de atenção na leitura", "s": "Alguns números variam ao longo do texto. A proporção de homens da Geração Z que acham que a igualdade discrimina os homens aparece como 57% e também como 60%, e a das mulheres como 36% e 40%. As fontes Ipsos de 2024, 2025 e 2026 às vezes são citadas para os mesmos dados.\n\nHá também uma diferença de tom entre capítulos: o capítulo 1 afirma que o consumo de conteúdo da manosfera “produz” atitudes conservadoras, enquanto o capítulo 3 e as conclusões dizem, com mais cautela, que os estudos não demonstram causalidade. Vale conferir os dados nas fontes originais antes de citá-los."}], "type": "artigo", "resumo": "Tese de graduação em Psicologia (Università della Valle d'Aosta, 2025/26) que investiga se existe uma nova tendência nas atitudes da Geração Z sobre igualdade de gênero.\n\nA partir de pesquisas internacionais, mostra que essa geração combina forte abertura à diversidade com resistência a novas medidas de igualdade, e que a distância entre jovens homens e jovens mulheres é a maior já registrada: elas seguem mais igualitárias, enquanto parte deles adota posições mais conservadoras que as dos próprios avós.\n\nO trabalho analisa o papel das redes sociais (comparação social, algoritmos e comunidades como a manosfera) e conclui que há uma polarização interna, e não um retrocesso geral da geração, sem que as redes possam ser apontadas como causa comprovada."}], "updatedAt": 0}</script>
+<script>
 (function(){
 'use strict';
-document.documentElement.setAttribute('data-theme', 'light');
-var HEAD = "\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\u003ctitle>Minha estante\u003c/title>\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap\">";
-var STATUS = [
-  {id:'quero', label:'Quero ler'},
-  {id:'lendo', label:'Lendo'},
-  {id:'lido', label:'Lido'},
-  {id:'abandonado', label:'Abandonado'}
-];
-var LS_KEY = 'minha-estante:v1', SS_KEY = 'minha-estante:ui';
+var STATUS=[{id:'quero',label:'Quero ler'},{id:'lendo',label:'Lendo'},{id:'lido',label:'Lido'}];
+var TYPES=[{id:'livro',label:'📘 Livro'},{id:'artigo',label:'📄 Artigo'}];
+var LS_KEY='minhas-leituras:v2';
+var DEF=(function(){try{return JSON.parse(document.getElementById('dados').textContent);}catch(e){return {books:[]};}})();
+var DEFMAP={}; DEF.books.forEach(function(b){DEFMAP[b.id]=b;});
 var state;
-try { state = JSON.parse(document.getElementById('state').textContent); } catch (e) { state = {books: [], updatedAt: 0}; }
-if (!state || !Array.isArray(state.books)) state = {books: [], updatedAt: 0};
-try {
-  var local = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-  if (local && Array.isArray(local.books) && (local.updatedAt || 0) > (state.updatedAt || 0)) state = local;
-} catch (e) {}
-var ui = {filter: 'todos', q: ''};
-try {
-  var saved = JSON.parse(sessionStorage.getItem(SS_KEY) || 'null');
-  if (saved) { ui.filter = saved.filter || 'todos'; ui.q = saved.q || ''; }
-  sessionStorage.removeItem(SS_KEY);
-} catch (e) {}
-var api = null, apiChecked = false, readOnly = false, saving = false;
-var assetsApi = null, assetsChecked = false, downloadsApi = null;
-var MAX_PDF = 20 * 1024 * 1024;
-var root = document.getElementById('root');
-var dlg = document.createElement('dialog');
-document.body.appendChild(dlg);
+try{var loc=JSON.parse(localStorage.getItem(LS_KEY)||'null'); state=(loc&&Array.isArray(loc.books))?loc:null;}catch(e){}
+if(!state) state={books:DEF.books.map(function(b){return Object.assign({},b);}),updatedAt:0};
+var ui={status:'todos',type:'todos',q:''};
+var app=document.getElementById('app');
+var cloud=false,cloudEmpty=false,isOwner=false,cloudOwner=null,cloudRef=null,cloudMe=null,cloudWin=null;
 
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function fix(b){ /* completa tipo e resumo padrão; "abandonado" vira "lido" */
+  var d=DEFMAP[b.id]||{}, c=Object.assign({},b);
+  if(!c.type) c.type=d.type||'livro';
+  if(c.resumo==null) c.resumo=d.resumo||'';
+  if(!c.summary&&d.summary) c.summary=d.summary;
+  if(!STATUS.some(function(s){return s.id===c.status;})) c.status=c.status==='abandonado'?'lido':'quero';
+  delete c.pdf; return c;
+}
+function books(){return state.books.map(fix);}
+var canEdit=function(){return !cloud||cloudEmpty||isOwner;};
+function stars(n){n=+n||0;var h='';for(var i=1;i<=5;i++)h+=i<=n?'★':'<span class="off">★</span>';return '<span class="stars" aria-label="'+(n?n+' de 5 estrelas':'sem nota')+'">'+h+'</span>';}
+function stLabel(id){for(var i=0;i<STATUS.length;i++)if(STATUS[i].id===id)return STATUS[i].label;return id;}
+function tyLabel(id){return id==='artigo'?'📄 Artigo':'📘 Livro';}
+function paras(t){return String(t||'').split(/\n\s*\n/).filter(function(p){return p.trim();}).map(function(p){return '<p>'+esc(p.trim())+'</p>';}).join('');}
+
+function filtered(){
+  var q=norm(ui.q);
+  return books().filter(function(b){
+    if(ui.status!=='todos'&&b.status!==ui.status) return false;
+    if(ui.type!=='todos'&&b.type!==ui.type) return false;
+    if(q&&norm([b.title,b.author,b.notes,b.resumo].join(' ')).indexOf(q)<0) return false;
+    return true;
   });
 }
-function statusOf(id) { for (var i = 0; i < STATUS.length; i++) if (STATUS[i].id === id) return STATUS[i]; return STATUS[0]; }
-function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
-function spineW(p) { p = +p; if (!p) return 34; return Math.round(Math.min(72, Math.max(26, 18 + p / 14))); }
-function spineH(b) { return 168 + (hash(b.id) % 5) * 13; }
-function fmtSize(n) { return (n / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
-function isAssetId(s) { return /^[0-9a-f]{32}$/.test(String(s || '')); }
-function uploadMsg(code) {
-  return ({
-    too_large: 'O arquivo passa de 20 MB. Use uma versão menor ou comprimida.',
-    unsupported_type: 'O arquivo não é um PDF válido.',
-    invalid_request: 'O arquivo não é um PDF válido.',
-    quota_or_state: 'O espaço de arquivos desta página está cheio. Remova algum anexo e tente de novo.',
-    rate_limited: 'Muitos envios seguidos. Aguarde um pouco e tente de novo.',
-    upstream_auth: 'Não foi possível confirmar seu acesso. Recarregue a página e tente de novo.',
-    not_granted: 'Anexar arquivos não está disponível nesta visualização.',
-    capability_disabled: 'Anexar arquivos não está disponível nesta visualização.',
-    not_uploader: 'Só quem enviou este arquivo pode removê-lo.'
-  })[code] || 'Não foi possível concluir a operação com o arquivo. Tente de novo.';
-}
-function plural(n, one, many) { return n === 1 ? '1 ' + one : n + ' ' + many; }
-
-function filtered() {
-  var q = ui.q.trim().toLowerCase();
-  return state.books.filter(function (b) {
-    if (ui.filter !== 'todos' && b.status !== ui.filter) return false;
-    if (!q) return true;
-    return [b.title, b.author, b.original, b.notes].join(' ').toLowerCase().indexOf(q) !== -1;
-  });
-}
-function rowHTML(b) {
-  var st = statusOf(b.status);
-  var stars = b.rating ? '<span class="stars" aria-label="Avaliação ' + b.rating + ' de 5">' + '★'.repeat(b.rating) + '</span>' : '';
-  var tag = ((b.pdf && isAssetId(b.pdf.id)) ? '<span class="tag">PDF</span>' : '') + ((b.summary && b.summary.length) ? '<span class="tag">Resumo em português</span>' : '');
-  return '<li><button class="row" data-id="' + esc(b.id) + '"><i class="bar s-' + st.id + '"></i>' +
-    '<span class="rt"><span class="title">' + esc(b.title) + '</span><span class="author">' + esc(b.author || 'Autor não informado') + '</span></span>' +
-    '<span class="meta">' + tag + stars + '<span class="pill s-' + st.id + '">' + st.label + '</span></span></button></li>';
-}
-function listHTML() {
-  var list = filtered();
-  var html = '<ul class="books">' + list.map(rowHTML).join('') + '</ul>';
-  if (!list.length) html += '<p class="empty">' + (state.books.length ? 'Nenhum livro corresponde a este filtro.' : 'Adicione o primeiro livro para começar sua estante.') + '</p>';
-  return html;
-}
-function saveNote() {
-  if (cloud) {
-    if (cloudEmpty) return 'Esta estante ainda só existe neste navegador. <button type="button" class="btn primary" id="publish">Publicar para todos</button>';
-    if (isOwner) return 'Estante publicada: todo mundo que abre o site vê estes livros. PDFs anexados ficam só neste aparelho.';
-    return 'Você está vendo a estante compartilhada (somente leitura).';
+function footNote(){
+  if(cloud){
+    if(cloudEmpty) return 'Estas avaliações ainda só existem neste navegador. <button type="button" class="btn yellow" id="publish">Publicar para todos</button>';
+    if(isOwner) return 'Publicado: todo mundo que abre o site vê estas avaliações.';
+    return 'Você está vendo as avaliações compartilhadas (somente leitura).';
   }
-  if (readOnly) return 'Esta visualização é somente leitura: alterações ficam guardadas apenas neste navegador.';
-  if (api) return 'Cada alteração salva fica gravada nesta página.';
-  if (apiChecked) return localPdf ? 'Alterações e PDFs ficam guardados apenas neste navegador, neste aparelho.' : 'Alterações ficam guardadas apenas neste navegador.';
-  return '';
+  return 'As alterações ficam guardadas neste navegador.';
 }
-function render() {
-  var n = state.books.length;
-  var lidos = state.books.filter(function (b) { return b.status === 'lido'; }).length;
-  var counts = {todos: n};
-  STATUS.forEach(function (s) { counts[s.id] = state.books.filter(function (b) { return b.status === s.id; }).length; });
-  var spines = state.books.map(function (b) {
-    var st = statusOf(b.status);
-    return '<button class="spine s-' + st.id + '" data-id="' + esc(b.id) + '" style="width:' + spineW(b.pages) + 'px;height:' + spineH(b) + 'px" aria-label="' + esc(b.title) + ', ' + st.label + '"><span>' + esc(b.title) + '</span></button>';
-  }).join('');
-  root.innerHTML =
-    '<header class="top"><div><h1>Minha estante</h1><p class="sub">' + plural(n, 'livro', 'livros') + ', ' + plural(lidos, 'lido', 'lidos') + '</p></div>' +
-    ((cloud && !cloudEmpty && !isOwner) ? '' : '<button class="btn primary" id="add"' + (saving ? ' disabled' : '') + '>Adicionar livro</button>') + '</header>' +
-    '<section class="shelf-wrap" aria-label="Estante"><div class="shelf">' + (spines || '<p class="shelf-empty">Sua estante está vazia.</p>') + '</div>' +
-    '<ul class="legend" aria-label="Cores por status">' + STATUS.map(function (s) { return '<li><i class="dot s-' + s.id + '"></i>' + s.label + '</li>'; }).join('') + '</ul></section>' +
-    '<section><div class="toolbar"><div class="chips">' +
-    [{id: 'todos', label: 'Todos'}].concat(STATUS).map(function (s) {
-      var on = ui.filter === s.id;
-      return '<button class="chip' + (on ? ' on' : '') + '" data-filter="' + s.id + '" aria-pressed="' + on + '">' + s.label + ' <span>' + counts[s.id] + '</span></button>';
-    }).join('') +
-    '</div><input type="search" id="q" placeholder="Buscar por título, autor ou nota" aria-label="Buscar livros" value="' + esc(ui.q) + '"></div>' +
-    '<div id="listArea">' + listHTML() + '</div></section>' +
-    '<p class="savenote" id="savenote">' + saveNote() + '</p>';
+function render(){
+  var all=books(), n=all.length;
+  var cnt={};STATUS.forEach(function(s){cnt[s.id]=all.filter(function(b){return b.status===s.id;}).length;});
+  var rated=all.filter(function(b){return +b.rating>0;});
+  var avg=rated.length?(rated.reduce(function(a,b){return a+ +b.rating;},0)/rated.length):0;
+  var list=filtered();
+  app.innerHTML=
+   '<header class="top"><div><h1>Minhas leituras</h1><p class="sub">Avaliações de livros e artigos</p></div>'+
+   (canEdit()?'<button class="btn primary" id="add">+ Adicionar</button>':'')+'</header>'+
+   '<section class="stats" aria-label="Resumo">'+
+     '<div class="stat"><b>'+n+'</b><span>no total</span></div>'+
+     '<div class="stat"><b>'+cnt.lido+'</b><span>lidos</span></div>'+
+     '<div class="stat"><b>'+cnt.lendo+'</b><span>lendo</span></div>'+
+     '<div class="stat"><b>'+cnt.quero+'</b><span>quero ler</span></div>'+
+     '<div class="stat"><b>'+(avg?avg.toFixed(1).replace('.',',')+' ★':'—')+'</b><span>nota média</span></div></section>'+
+   '<div class="bar"><div class="chips" role="group" aria-label="Status">'+
+     [{id:'todos',label:'Todos'}].concat(STATUS).map(function(s){return '<button class="chip'+(ui.status===s.id?' on':'')+'" data-st="'+s.id+'" aria-pressed="'+(ui.status===s.id)+'">'+s.label+'</button>';}).join('')+
+   '</div><div class="chips" role="group" aria-label="Tipo">'+
+     [{id:'todos',label:'Livros e artigos'}].concat(TYPES).map(function(s){return '<button class="chip'+(ui.type===s.id?' on':'')+'" data-ty="'+s.id+'" aria-pressed="'+(ui.type===s.id)+'">'+s.label+'</button>';}).join('')+
+   '</div><input class="search" id="q" type="search" placeholder="Buscar título, autor ou avaliação" aria-label="Buscar" value="'+esc(ui.q)+'"></div>'+
+   '<div class="grid">'+list.map(function(b){
+      return '<button class="card '+b.status+'" data-id="'+esc(b.id)+'">'+
+        '<div class="row"><span class="pill">'+tyLabel(b.type)+'</span><span class="pill s-'+b.status+'">'+stLabel(b.status)+'</span></div>'+
+        '<h3>'+esc(b.title)+'</h3><div class="au">'+esc(b.author||'')+'</div>'+
+        '<div class="row">'+stars(b.rating)+(b.resumo||(b.summary&&b.summary.length)?'<span class="pill">Resumo</span>':'')+'</div>'+
+        (b.notes?'<p class="excerpt">'+esc(b.notes)+'</p>':'')+'</button>';
+   }).join('')+'</div>'+
+   (list.length?'':'<p class="empty">'+(n?'Nada encontrado com esses filtros.':'Adicione o primeiro livro ou artigo.')+'</p>')+
+   '<p class="foot" id="foot">'+footNote()+'</p>';
 }
-
-root.addEventListener('click', function (e) {
-  var t = e.target.closest('button');
-  if (!t) return;
-  if (t.id === 'add') return openBook(null);
-  if (t.id === 'publish') return publishCloud();
-  if (t.dataset.filter) { ui.filter = t.dataset.filter; render(); return; }
-  if (t.dataset.id) openBook(t.dataset.id);
+app.addEventListener('click',function(e){
+  var t=e.target.closest('button'); if(!t) return;
+  if(t.id==='add') return openForm(null);
+  if(t.id==='publish') return publish();
+  if(t.dataset.st){ui.status=t.dataset.st;render();return;}
+  if(t.dataset.ty){ui.type=t.dataset.ty;render();return;}
+  if(t.dataset.id) openView(t.dataset.id);
 });
-root.addEventListener('input', function (e) {
-  if (e.target.id === 'q') { ui.q = e.target.value; document.getElementById('listArea').innerHTML = listHTML(); }
-});
+app.addEventListener('input',function(e){if(e.target.id==='q'){ui.q=e.target.value;var pos=e.target.selectionStart;render();var q=document.getElementById('q');q.focus();try{q.setSelectionRange(pos,pos);}catch(_){}}});
 
-function summaryHTML(b) {
-  return '<section class="summary"><h3>Resumo por capítulo</h3><p class="sumnote">Resumo em português escrito a partir do original em inglês. Não substitui a leitura da obra.</p>' +
-    b.summary.map(function (c) {
-      return '<details><summary>' + esc(c.t) + '</summary>' + String(c.s).split('\n\n').map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</details>';
-    }).join('') + '</section>';
+/* janela: fica onde a pessoa está olhando, mesmo dentro da aba do site */
+var ovEl=null,shadeEl=null;
+function closeOv(){if(ovEl){ovEl.remove();ovEl=null;}if(shadeEl){shadeEl.remove();shadeEl=null;}}
+function openOv(html){
+  closeOv();
+  var fe=null;try{fe=window.frameElement;}catch(e){}
+  ovEl=document.createElement('div');ovEl.className='ov';ovEl.setAttribute('role','dialog');ovEl.setAttribute('aria-modal','true');
+  ovEl.innerHTML='<div class="panel">'+html+'</div>';
+  var panel=ovEl.firstChild;
+  if(fe&&window.parent){
+    var r=fe.getBoundingClientRect(), vh=window.parent.innerHeight;
+    var top=Math.max(0,-r.top), h=Math.min(vh-Math.max(0,r.top),vh);
+    ovEl.classList.add('abs'); ovEl.style.top=(top)+'px';
+    panel.style.maxHeight=Math.max(320,h-32)+'px';
+    shadeEl=document.createElement('div');shadeEl.className='shade';document.body.appendChild(shadeEl);
+    shadeEl.addEventListener('click',closeOv);
+  } else { panel.style.maxHeight='calc(100vh - 32px)'; }
+  document.body.appendChild(ovEl);
+  ovEl.addEventListener('click',function(e){if(e.target===ovEl)closeOv();});
+  var x=ovEl.querySelector('.x'); if(x) x.focus();
+  return ovEl;
 }
-function attachHTML(b) {
-  var h = '<div class="attach"><h4>Arquivo PDF</h4>';
-  if (b && b.pdf && isAssetId(b.pdf.id)) {
-    h += '<div class="pdfrow"><button type="button" class="btn" data-act="openpdf">Abrir PDF</button>' +
-      '<span class="pdfname">' + esc(b.pdf.name || 'arquivo.pdf') + (b.pdf.size ? ' (' + fmtSize(b.pdf.size) + ')' : '') + '</span>' +
-      (assetsApi ? '<button type="button" class="link" data-act="rmpdf">Remover anexo</button>' : '') + '</div>' +
-      ((cloud && !cloudEmpty && !isOwner) ? '<p class="hint">Este PDF está só neste aparelho, para sua leitura pessoal.</p>' : '');
-  } else if (assetsApi && (cloud && !cloudEmpty && !isOwner)) {
-    h += '<p class="hint">Tem este livro? Anexe o seu PDF para ler aqui. Ele fica só neste aparelho e não é enviado a ninguém.</p>' +
-      '<label class="file"><span class="sr">Escolher PDF</span><input type="file" id="vpdf" accept="application/pdf,.pdf"></label>' +
-      '<button type="button" class="btn" data-act="vsave">Guardar neste aparelho</button>';
-  } else if (assetsApi) {
-    h += '<label class="file"><span class="sr">Escolher PDF</span><input type="file" name="pdf" accept="application/pdf,.pdf"></label>' +
-      '<p class="hint">Até 20 MB. O arquivo é enviado quando você salva.</p>';
-  } else {
-    h += '<p class="hint">' + (assetsChecked ? 'Anexar arquivos não está disponível nesta visualização.' : 'Carregando opção de anexo…') + '</p>';
-  }
-  return h + '</div>';
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeOv();});
+function find(id){var bs=books();for(var i=0;i<bs.length;i++)if(bs[i].id===id)return bs[i];return null;}
+function openView(id){
+  var b=find(id); if(!b) return;
+  var meta=[b.author,b.original&&('Original: '+b.original),b.pages&&(b.pages+' páginas'),b.lang].filter(Boolean).map(esc).join(' · ');
+  var html='<div class="ph"><h2>'+esc(b.title)+'</h2><button class="x" data-a="close" aria-label="Fechar">×</button></div>'+
+    '<div class="row" style="margin-top:8px"><span class="pill">'+tyLabel(b.type)+'</span><span class="pill s-'+b.status+'">'+stLabel(b.status)+'</span>'+stars(b.rating)+'</div>'+
+    '<p class="meta">'+meta+'</p>'+(b.about?'<p class="meta">'+esc(b.about)+'</p>':'')+
+    '<div class="sec"><h4>Minha avaliação</h4>'+(b.notes?paras(b.notes):'<p class="meta">Ainda sem comentários.</p>')+'</div>'+
+    (b.resumo?'<div class="sec resumo"><h4>Resumo</h4>'+paras(b.resumo)+'</div>':'')+
+    (b.summary&&b.summary.length?'<div class="sec"><h4>Resumo por capítulo</h4>'+b.summary.map(function(c){return '<details><summary>'+esc(c.t)+'</summary>'+paras(c.s)+'</details>';}).join('')+'</div>':'')+
+    (b.link?'<div class="sec"><a class="btn" href="'+esc(b.link)+'" target="_blank" rel="noopener noreferrer">Referência ↗</a></div>':'')+
+    '<div class="acts"><span class="sp"></span>'+(canEdit()?'<button class="btn primary" data-a="edit">Editar avaliação</button>':'')+'<button class="btn" data-a="close">Fechar</button></div>';
+  var o=openOv(html);
+  o.addEventListener('click',function(e){var t=e.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='close')closeOv();if(t.dataset.a==='edit')openForm(id);});
 }
-function openBook(id) {
-  var b = null;
-  for (var i = 0; i < state.books.length; i++) if (state.books[i].id === id) b = state.books[i];
-  var d = b || {title: '', author: '', original: '', pages: '', lang: '', status: 'quero', rating: 0, notes: ''};
-  dlg.innerHTML =
-    '<form id="f" novalidate><div class="dhead"><h2>' + (b ? esc(b.title) : 'Adicionar livro') + '</h2>' +
-    '<button type="button" class="x" data-act="close" aria-label="Fechar">×</button></div>' +
-    (b && b.about ? '<p class="about">' + esc(b.about) + '</p>' : '') +
-    '<div class="grid">' +
-    '<label class="full">Título<input name="title" required maxlength="300" value="' + esc(d.title) + '"></label>' +
-    '<label>Autor<input name="author" maxlength="200" value="' + esc(d.author) + '"></label>' +
-    '<label>Título original<input name="original" maxlength="300" value="' + esc(d.original) + '"></label>' +
-    '<label>Páginas<input name="pages" type="number" min="1" max="20000" inputmode="numeric" value="' + esc(d.pages) + '"></label>' +
-    '<label>Idioma do exemplar<input name="lang" maxlength="60" value="' + esc(d.lang) + '"></label>' +
-    '<label class="full">Link para leitura (opcional)<input name="link" type="url" maxlength="500" placeholder="https://…" value="' + esc(d.link || '') + '"></label></div>' +
-    (d.link && /^https:\/\//i.test(d.link) ? '<p class="pdfrow"><a class="btn" href="' + esc(d.link) + '" target="_blank" rel="noopener noreferrer">Abrir link ↗</a></p>' : '') +
-    '<fieldset class="seg"><legend>Status de leitura</legend>' + STATUS.map(function (s) {
-      return '<label class="s-' + s.id + '"><input type="radio" name="status" value="' + s.id + '"' + (d.status === s.id ? ' checked' : '') + '><span>' + s.label + '</span></label>';
-    }).join('') + '</fieldset>' +
-    '<fieldset class="rate"><legend>Avaliação</legend>' + [1, 2, 3, 4, 5].map(function (n) {
-      return '<label data-v="' + n + '"><input type="radio" name="rating" value="' + n + '"' + (+d.rating === n ? ' checked' : '') + '><span aria-hidden="true">★</span><span class="sr">' + n + ' de 5</span></label>';
-    }).join('') + '<button type="button" class="link" data-act="norate">Sem avaliação</button></fieldset>' +
-    '<label class="notes">Notas<textarea name="notes" rows="5" maxlength="20000" placeholder="Impressões, citações, páginas marcadas…">' + esc(d.notes) + '</textarea></label>' +
-    attachHTML(b) +
-    (b && b.summary && b.summary.length ? summaryHTML(b) : '') +
-    '<p class="err" id="err" role="alert"></p>' +
-    '<div class="actions">' + (b ? '<button type="button" class="btn danger" data-act="del">Excluir livro</button>' : '') +
-    '<span class="sp"></span><button type="button" class="btn" data-act="close">Cancelar</button>' +
-    '<button type="submit" class="btn primary">' + (b ? 'Salvar alterações' : 'Adicionar livro') + '</button></div></form>';
-  var f = dlg.querySelector('form');
-  if (cloud && !cloudEmpty && !isOwner) {
-    f.querySelectorAll('input,textarea').forEach(function (el) { if (el.id !== 'vpdf') el.disabled = true; });
-    f.querySelectorAll('button[type=submit],[data-act=del],[data-act=norate]').forEach(function (el) { el.remove(); });
-  }
-  function paintStars() {
-    var v = +(f.querySelector('input[name=rating]:checked') || {value: 0}).value;
-    f.querySelectorAll('.rate label').forEach(function (l) { l.classList.toggle('on', +l.dataset.v <= v); });
-  }
-  paintStars();
-  f.addEventListener('change', paintStars);
-  f.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-act]');
-    if (!t) return;
-    var act = t.dataset.act;
-    if (act === 'close') dlg.close();
-    else if (act === 'norate') { f.querySelectorAll('input[name=rating]').forEach(function (r) { r.checked = false; }); paintStars(); }
-    else if (act === 'openpdf') { dlg.close(); openReader(b); }
-    else if (act === 'vsave') {
-      var vi = f.querySelector('#vpdf'), vf = vi && vi.files && vi.files[0], ve = f.querySelector('#err');
-      if (!vf) { ve.textContent = 'Escolha o arquivo PDF.'; return; }
-      if (!(vf.type === 'application/pdf' || /\.pdf$/i.test(vf.name))) { ve.textContent = 'Escolha um arquivo PDF.'; return; }
-      if (vf.size > MAX_PDF) { ve.textContent = uploadMsg('too_large'); return; }
-      t.disabled = true; t.textContent = 'Guardando…';
-      assetsApi.upload(vf, {type: 'application/pdf'}).then(function (res) {
-        b.pdf = {id: res.id, name: vf.name.slice(0, 200), size: vf.size};
-        var m = pdfMap(); m[b.id] = b.pdf; try { localStorage.setItem(PDF_KEY, JSON.stringify(m)); } catch (e) {}
-        dlg.close(); render(); toast('PDF guardado neste aparelho.');
-      }, function (err) { t.disabled = false; t.textContent = 'Guardar neste aparelho'; ve.textContent = uploadMsg(err && err.code); });
-    }
-    else if (act === 'rmpdf') {
-      if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Confirmar remoção do anexo'; return; }
-      t.disabled = true;
-      assetsApi.delete(b.pdf.id).then(function () {
-        if ((cloud && !cloudEmpty && !isOwner)) { b.pdf = null; var m2 = pdfMap(); delete m2[b.id]; try { localStorage.setItem(PDF_KEY, JSON.stringify(m2)); } catch (e) {} dlg.close(); render(); toast('Anexo removido deste aparelho.'); return; }
-        b.pdf = null; dlg.close(); persist('Anexo removido.');
-      }, function (err) { t.disabled = false; f.querySelector('#err').textContent = uploadMsg(err && err.code); });
-    }
-    else if (act === 'del') {
-      if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Confirmar exclusão'; return; }
-      state.books = state.books.filter(function (x) { return x.id !== b.id; });
-      dlg.close(); persist('Livro excluído.');
-    }
+function openForm(id){
+  if(!canEdit()) return;
+  var b=id?find(id):null, d=b||{type:'livro',title:'',author:'',original:'',pages:'',lang:'',status:'quero',rating:0,notes:'',resumo:'',link:''};
+  var html='<div class="ph"><h2>'+(b?'Editar avaliação':'Adicionar leitura')+'</h2><button class="x" data-a="close" aria-label="Fechar">×</button></div>'+
+   '<form novalidate>'+
+   '<fieldset class="seg"><legend>Tipo</legend>'+TYPES.map(function(t){return '<label><input type="radio" name="type" value="'+t.id+'"'+(d.type===t.id?' checked':'')+'><span>'+t.label+'</span></label>';}).join('')+'</fieldset>'+
+   '<div class="g" style="margin-top:12px">'+
+   '<label class="full">Título<input type="text" name="title" maxlength="300" required value="'+esc(d.title)+'"></label>'+
+   '<label>Autor<input type="text" name="author" maxlength="200" value="'+esc(d.author)+'"></label>'+
+   '<label>Título original<input type="text" name="original" maxlength="300" value="'+esc(d.original)+'"></label>'+
+   '<label>Páginas<input type="number" name="pages" min="1" max="20000" value="'+esc(d.pages)+'"></label>'+
+   '<label>Idioma<input type="text" name="lang" maxlength="60" value="'+esc(d.lang)+'"></label></div>'+
+   '<fieldset class="seg"><legend>Status</legend>'+STATUS.map(function(s){return '<label><input type="radio" name="status" value="'+s.id+'"'+(d.status===s.id?' checked':'')+'><span>'+s.label+'</span></label>';}).join('')+'</fieldset>'+
+   '<fieldset class="rate"><legend>Nota</legend>'+[1,2,3,4,5].map(function(n){return '<label data-v="'+n+'"><input type="radio" name="rating" value="'+n+'"'+(+d.rating===n?' checked':'')+'><span aria-hidden="true">★</span><span class="sr">'+n+' de 5</span></label>';}).join('')+
+     ' <button type="button" class="btn danger" data-a="norate" style="font-size:.85rem">sem nota</button></fieldset>'+
+   '<label class="full" style="margin-top:12px">Minha avaliação<textarea name="notes" rows="4" maxlength="20000" placeholder="O que achou? Pontos fortes, fracos, para quem recomenda…">'+esc(d.notes)+'</textarea></label>'+
+   '<label class="full" id="resumoBox" style="margin-top:12px">Resumo do livro<textarea name="resumo" rows="7" maxlength="20000" placeholder="Do que trata, ideias principais, como termina (para livros)…">'+esc(d.resumo)+'</textarea></label>'+
+   '<label class="full" style="margin-top:12px">Referência / onde encontrar (opcional)<input type="url" name="link" maxlength="500" placeholder="https://…" value="'+esc(d.link||'')+'"></label>'+
+   '<p class="err" id="err" role="alert"></p>'+
+   '<div class="acts">'+(b?'<button type="button" class="btn danger" data-a="del">Excluir</button>':'')+'<span class="sp"></span><button type="button" class="btn" data-a="close">Cancelar</button><button type="submit" class="btn primary">'+(b?'Salvar':'Adicionar')+'</button></div></form>';
+  var o=openOv(html), f=o.querySelector('form');
+  function paint(){var v=+(f.querySelector('input[name=rating]:checked')||{value:0}).value;f.querySelectorAll('.rate label').forEach(function(l){l.classList.toggle('on',+l.dataset.v<=v);});
+    var ty=(f.querySelector('input[name=type]:checked')||{}).value;var rb=f.querySelector('#resumoBox');rb.firstChild.textContent=ty==='artigo'?'Resumo (opcional)':'Resumo do livro';}
+  paint(); f.addEventListener('change',paint);
+  o.addEventListener('click',function(e){var t=e.target.closest('[data-a]');if(!t)return;var a=t.dataset.a;
+    if(a==='close')closeOv();
+    else if(a==='norate'){f.querySelectorAll('input[name=rating]').forEach(function(r){r.checked=false;});paint();}
+    else if(a==='del'){if(!t.classList.contains('armed')){t.classList.add('armed');t.textContent='Confirmar exclusão';return;}
+      state.books=state.books.filter(function(x){return x.id!==id;});closeOv();save('Excluído.');}
   });
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var fd = new FormData(f);
-    var title = String(fd.get('title') || '').trim();
-    if (!title) { f.querySelector('#err').textContent = 'Informe o título do livro.'; f.title.focus(); return; }
-    var pages = parseInt(fd.get('pages'), 10);
-    var fileInput = f.querySelector('input[name=pdf]');
-    var file = fileInput && fileInput.files && fileInput.files[0];
-    var errEl = f.querySelector('#err');
-    if (file) {
-      var looksPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-      if (!looksPdf) { errEl.textContent = 'Escolha um arquivo PDF.'; return; }
-      if (file.size > MAX_PDF) { errEl.textContent = uploadMsg('too_large'); return; }
-      var submitBtn = f.querySelector('button[type=submit]');
-      submitBtn.disabled = true; submitBtn.textContent = 'Enviando PDF…'; errEl.textContent = '';
-      assetsApi.upload(file, {type: 'application/pdf'}).then(function (res) {
-        saveRecord({id: res.id, name: file.name.slice(0, 200), size: res.sizeBytes || file.size});
-      }, function (err) {
-        submitBtn.disabled = false; submitBtn.textContent = b ? 'Salvar alterações' : 'Adicionar livro';
-        errEl.textContent = uploadMsg(err && err.code);
-      });
-      return;
-    }
-    saveRecord(null);
-    function saveRecord(pdf) {
-    var rec = b || {id: 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1000)};
-    if (pdf) rec.pdf = pdf;
-    rec.title = title;
-    rec.author = String(fd.get('author') || '').trim();
-    rec.original = String(fd.get('original') || '').trim();
-    rec.pages = (pages > 0 && pages <= 20000) ? pages : '';
-    rec.lang = String(fd.get('lang') || '').trim();
-    rec.status = String(fd.get('status') || 'quero');
-    rec.rating = +(fd.get('rating') || 0);
-    rec.notes = String(fd.get('notes') || '');
-    var lk = String(fd.get('link') || '').trim();
-    rec.link = /^https:\/\/\S+$/i.test(lk) ? lk.slice(0, 500) : '';
-    if (!b) state.books.push(rec);
-    dlg.close();
-    persist(b ? 'Alterações salvas.' : 'Livro adicionado.');
-    }
-  });
-  dlg.showModal();
-  if (!b) f.title.focus();
-}
-
-/* ---------- leitor de PDF ---------- */
-var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-var pdfjsPromise = null;
-function loadPdfJs() {
-  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  if (pdfjsPromise) return pdfjsPromise;
-  pdfjsPromise = new Promise(function (resolve, reject) {
-    var s = document.createElement('script');
-    s.src = PDFJS_URL;
-    s.onload = function () {
-      if (!window.pdfjsLib) return reject(new Error('pdfjs'));
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-      resolve(window.pdfjsLib);
-    };
-    s.onerror = function () { pdfjsPromise = null; reject(new Error('pdfjs')); };
-    document.head.appendChild(s);
-  });
-  return pdfjsPromise;
-}
-var rdlg = document.createElement('dialog');
-rdlg.className = 'reader';
-document.body.appendChild(rdlg);
-var reader = null;
-function closeReader() {
-  var r = reader;
-  reader = null;
-  if (r) {
-    r.closed = true;
-    if (r.observer) r.observer.disconnect();
-    if (r.doc) { try { r.doc.destroy(); } catch (e) {} }
-  }
-  rdlg.innerHTML = '';
-  if (rdlg.open) rdlg.close();
-}
-rdlg.addEventListener('close', function () { if (reader) closeReader(); });
-function openReader(b) {
-  closeReader();
-  var r = reader = {book: b, zoom: 1, doc: null, blob: null, ratio: 1.414, rendered: {}, closed: false};
-  rdlg.innerHTML =
-    '<div class="rbar"><span class="rtitle">' + esc(b.title) + '</span>' +
-    '<span class="rpage" id="rpage" aria-live="polite">Carregando…</span>' +
-    '<button type="button" class="btn" data-r="out" aria-label="Diminuir zoom">−</button>' +
-    '<button type="button" class="btn" data-r="in" aria-label="Aumentar zoom">+</button>' +
-    (downloadsApi ? '<button type="button" class="btn" data-r="dl">Baixar</button>' : '') +
-    '<button type="button" class="btn primary" data-r="close">Fechar</button></div>' +
-    '<div class="rbody" id="rbody"><p class="rmsg">Abrindo o PDF…</p></div>';
-  rdlg.showModal();
-  rdlg.querySelector('[data-r=close]').focus();
-  var body = rdlg.querySelector('#rbody');
-  body.addEventListener('scroll', updatePageLabel);
-  Promise.all([
-    loadPdfJs(),
-    getBlob(b.pdf.id)
-  ]).then(function (out) {
-    if (r.closed) return null;
-    r.blob = out[1];
-    return r.blob.arrayBuffer().then(function (buf) {
-      return out[0].getDocument({data: new Uint8Array(buf), isEvalSupported: false}).promise;
-    });
-  }).then(function (doc) {
-    if (!doc || r.closed) return;
-    r.doc = doc;
-    return doc.getPage(1).then(function (p) {
-      var v = p.getViewport({scale: 1});
-      r.ratio = v.height / v.width;
-      if (!r.closed) layoutPages();
-    });
-  }).catch(function () {
-    if (r.closed) return;
-    body.innerHTML = '<p class="rmsg">Não foi possível abrir o PDF aqui.' + (downloadsApi ? ' Use o botão Baixar para abrir no seu computador.' : ' Recarregue a página e tente de novo.') + '</p>';
-    rdlg.querySelector('#rpage').textContent = '';
+  f.addEventListener('submit',function(e){e.preventDefault();var fd=new FormData(f);var title=String(fd.get('title')||'').trim();
+    if(!title){f.querySelector('#err').textContent='Digite o título.';return;}
+    var lk=String(fd.get('link')||'').trim(), pages=parseInt(fd.get('pages'),10);
+    var rec=b?state.books.find(function(x){return x.id===id;}):{id:'b'+Date.now().toString(36)+Math.floor(Math.random()*1000)};
+    if(!rec){rec={id:id};}
+    Object.assign(rec,{type:String(fd.get('type')||'livro'),title:title,author:String(fd.get('author')||'').trim(),original:String(fd.get('original')||'').trim(),
+      pages:(pages>0&&pages<=20000)?pages:'',lang:String(fd.get('lang')||'').trim(),status:String(fd.get('status')||'quero'),rating:+(fd.get('rating')||0),
+      notes:String(fd.get('notes')||''),resumo:String(fd.get('resumo')||''),link:/^https:\/\/\S+$/i.test(lk)?lk.slice(0,500):''});
+    if(!b) state.books.push(rec);
+    closeOv(); save(b?'Avaliação salva.':'Adicionado.');
   });
 }
-function pageWidth() {
-  var body = rdlg.querySelector('#rbody');
-  var base = Math.min(body.clientWidth - 24, 820);
-  return Math.max(240, Math.round(base * reader.zoom));
+function toast(m){var el=document.createElement('div');el.className='toast';el.setAttribute('role','status');el.textContent=m;
+  var fe=null;try{fe=window.frameElement;}catch(e){}
+  if(fe&&window.parent){var r=fe.getBoundingClientRect();el.style.position='absolute';el.style.bottom='auto';el.style.top=(Math.max(0,-r.top)+window.parent.innerHeight-Math.max(0,r.top)-70)+'px';}
+  document.body.appendChild(el);setTimeout(function(){el.remove();},3500);}
+function saveLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+function clean(){return state.books.map(function(b){var c=fix(b);return c;});}
+function cloudSet(obj){try{var data=(cloudWin&&cloudWin.JSON?cloudWin.JSON:JSON).parse(JSON.stringify(obj));return Promise.resolve(cloudRef.set(data));}catch(e){return Promise.reject(e);}}
+function save(msg){
+  state.updatedAt=Date.now(); saveLocal(); render();
+  if(cloud&&!cloudEmpty&&isOwner){
+    cloudSet({owner:cloudOwner,books:clean(),updatedAt:state.updatedAt}).then(function(){toast(msg+' Publicado para todos.');},function(){toast('Não foi possível publicar agora. Ficou guardado neste navegador.');});
+  } else toast(msg);
 }
-function layoutPages() {
-  var r = reader, body = rdlg.querySelector('#rbody');
-  if (r.observer) r.observer.disconnect();
-  r.rendered = {};
-  var w = pageWidth(), h = Math.round(w * r.ratio), html = '';
-  for (var i = 1; i <= r.doc.numPages; i++) html += '<div class="ppage" data-p="' + i + '" style="width:' + w + 'px;height:' + h + 'px"></div>';
-  body.innerHTML = html;
-  r.observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) { if (en.isIntersecting) renderPage(+en.target.dataset.p, en.target); });
-  }, {root: body, rootMargin: '600px 0px'});
-  body.querySelectorAll('.ppage').forEach(function (el) { r.observer.observe(el); });
-  updatePageLabel();
+function publish(){
+  if(!cloudRef||!cloudEmpty) return;
+  var foot=document.getElementById('foot'); if(foot) foot.textContent='Publicando…';
+  cloudSet({owner:cloudMe,books:clean(),updatedAt:Date.now()}).then(function(){toast('Publicado para todos!');},function(e){
+    if(foot) foot.innerHTML='✘ Não foi possível publicar'+(e&&e.code==='permission-denied'?': o Firebase recusou (confira as regras).':'.')+' <button type="button" class="btn yellow" id="publish">Tentar de novo</button>';});
 }
-function renderPage(n, el) {
-  var r = reader;
-  if (!r || r.rendered[n]) return;
-  r.rendered[n] = true;
-  var w = parseFloat(el.style.width);
-  r.doc.getPage(n).then(function (page) {
-    if (r.closed || !el.isConnected) return;
-    var v1 = page.getViewport({scale: 1});
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var vp = page.getViewport({scale: (w / v1.width) * dpr});
-    var c = document.createElement('canvas');
-    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-    el.style.height = Math.round(w * v1.height / v1.width) + 'px';
-    el.innerHTML = ''; el.appendChild(c);
-    return page.render({canvasContext: c.getContext('2d'), viewport: vp}).promise;
-  }).catch(function () { if (reader === r) r.rendered[n] = false; });
-}
-function updatePageLabel() {
-  var r = reader;
-  if (!r || !r.doc) return;
-  var body = rdlg.querySelector('#rbody');
-  var pages = body.querySelectorAll('.ppage');
-  var mid = body.scrollTop + body.clientHeight / 3, cur = 1;
-  for (var i = 0; i < pages.length; i++) { if (pages[i].offsetTop <= mid) cur = i + 1; else break; }
-  rdlg.querySelector('#rpage').textContent = 'Página ' + cur + ' de ' + r.doc.numPages;
-}
-function setZoom(f) {
-  var r = reader;
-  if (!r || !r.doc) return;
-  var body = rdlg.querySelector('#rbody');
-  var frac = body.scrollHeight ? body.scrollTop / body.scrollHeight : 0;
-  r.zoom = Math.min(3, Math.max(0.5, Math.round(r.zoom * f * 100) / 100));
-  layoutPages();
-  body.scrollTop = frac * body.scrollHeight;
-}
-function downloadPdf() {
-  var r = reader;
-  if (!r || !downloadsApi) return;
-  var name = (r.book.pdf.name || 'livro.pdf').replace(/[\\/:*?"<>|]+/g, '_');
-  if (!/\.pdf$/i.test(name)) name += '.pdf';
-  var get = r.blob ? Promise.resolve(r.blob) : getBlob(r.book.pdf.id);
-  get.then(function (blob) { return downloadsApi.save({filename: name, data: blob}); })
-    .catch(function (err) {
-      var code = err && err.code;
-      if (code === 'declined') return;
-      if (code === 'rate_limited') return toast('Já existe um download aguardando confirmação.');
-      toast(code === 'host_unavailable' ? 'Este aplicativo não salva arquivos. Abra a página no navegador ou no computador.' : 'Não foi possível baixar o PDF agora.');
-    });
-}
-rdlg.addEventListener('click', function (e) {
-  var t = e.target.closest('[data-r]');
-  if (!t) return;
-  var a = t.dataset.r;
-  if (a === 'close') closeReader();
-  else if (a === 'in') setZoom(1.2);
-  else if (a === 'out') setZoom(1 / 1.2);
-  else if (a === 'dl') downloadPdf();
-});
-var resizeTimer = null;
-window.addEventListener('resize', function () {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(function () { if (reader && reader.doc) layoutPages(); }, 250);
-});
-
-function toast(msg) {
-  var el = document.createElement('div');
-  el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = msg;
-  document.body.appendChild(el);
-  setTimeout(function () { el.remove(); }, 4200);
-}
-function saveLocal() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); return true; } catch (e) { return false; }
-}
-function buildDoc() {
-  var css = document.getElementById('css').textContent;
-  var app = document.getElementById('app').textContent;
-  var json = JSON.stringify(state).replace(/</g, '\\u003c');
-  var sc = 'scr' + 'ipt';
-  return '<!doctype html>\n<html lang="pt-BR">\n<head>\n' + HEAD + '\n<style id="css">' + css + '</style>\n</head>\n<body>\n<div id="root"></div>\n' +
-    '<' + sc + ' type="application/json" id="state">' + json + '</' + sc + '>\n<' + sc + ' id="app">' + app + '</' + sc + '>\n</body>\n</html>\n';
-}
-function persist(okMsg) {
-  state.updatedAt = Date.now();
-  if (cloud && !cloudEmpty) {
-    if (!isOwner) { toast('Só o dono da estante pode fazer alterações.'); return; }
-    rememberPdfs(); render(); saveLocal();
-    cloudSet({owner: cloudOwner, books: stripForCloud(state.books), updatedAt: state.updatedAt})
-      .then(function () { toast(okMsg + ' Publicado para todos.'); }, function () { toast('Não foi possível publicar agora. A alteração ficou guardada neste navegador.'); });
-    return;
-  }
-  render();
-  if (!api || readOnly) {
-    toast(saveLocal() ? okMsg + ' Guardado neste navegador.' : 'Não foi possível guardar a alteração neste navegador.');
-    return;
-  }
-  saving = true; render();
-  try { sessionStorage.setItem(SS_KEY, JSON.stringify(ui)); } catch (e) {}
-  api.publish(buildDoc()).then(function () {
-    try { localStorage.removeItem(LS_KEY); } catch (e) {}
-  }, function (err) {
-    var code = err && err.code;
-    saving = false;
-    if (code === 'conflict') return;
-    if (['not_writer', 'not_granted', 'not_declared', 'consent_required', 'capability_disabled', 'capability_removed'].indexOf(code) !== -1) {
-      readOnly = true; saveLocal(); render();
-      toast('Esta visualização é somente leitura. A alteração ficou guardada apenas neste navegador.');
-    } else if (code === 'rate_limited') {
-      saveLocal(); render();
-      toast('Muitas alterações seguidas. Guardado neste navegador; salve de novo em alguns instantes para gravar na página.');
-    } else {
-      saveLocal(); render();
-      toast('Não foi possível gravar na página agora. A alteração ficou guardada neste navegador.');
-    }
-  });
-}
-
-/* ---------- estante compartilhada (Firebase do site) ---------- */
-var cloudWin = null;
-function cloudSet(obj) {
-  try {
-    var data = (cloudWin && cloudWin.JSON ? cloudWin.JSON : JSON).parse(JSON.stringify(obj));
-    return Promise.resolve(cloudRef.set(data));
-  } catch (e) { return Promise.reject(e); }
-}
-var cloud = false, cloudEmpty = false, isOwner = false, cloudOwner = null, cloudRef = null, cloudMe = null;
-var PDF_KEY = 'minha-estante:pdfs';
-function pdfMap() { try { return JSON.parse(localStorage.getItem(PDF_KEY) || '{}') || {}; } catch (e) { return {}; } }
-function rememberPdfs() {
-  var m = pdfMap(); state.books.forEach(function (b) { if (b.pdf) m[b.id] = b.pdf; else delete m[b.id]; });
-  try { localStorage.setItem(PDF_KEY, JSON.stringify(m)); } catch (e) {}
-}
-function stripForCloud(books) {
-  return books.map(function (b) { var c = {}; for (var k in b) if (k !== 'pdf') c[k] = b[k]; return c; });
-}
-function publishCloud() {
-  if (!cloudRef || !cloudEmpty) return;
-  rememberPdfs();
-  var note = function (t) { var el = document.getElementById('savenote'); if (el) el.innerHTML = t; };
-  note('Publicando…');
-  cloudSet({owner: cloudMe, books: stripForCloud(state.books), updatedAt: Date.now()})
-    .then(function () { note('✔ Estante publicada para todos!'); toast('Estante publicada para todos.'); },
-      function (e) { note('✘ Não foi possível publicar' + (e && e.code === 'permission-denied' ? ': o Firebase recusou. Publique as regras novas (firestore.rules) no console e tente de novo.' : '. Tente de novo em instantes.') + ' <button type="button" class="btn primary" id="publish">Tentar de novo</button>'); });
-}
-function initCloud() {
-  var P = window.parent && window.parent !== window ? window.parent : null;
-  if (!P) return;
-  cloudWin = P;
-  function go(be) {
-    if (!be || !be.db) return;
-    be.user.id().then(function (me) {
-      cloudMe = me; cloudRef = be.db.doc('estante/principal'); cloud = true; render();
-      cloudRef.onSnapshot(function (snap) {
-        if (!snap.exists) { cloudEmpty = true; isOwner = false; render(); return; }
-        var d = snap.data(); cloudEmpty = false; cloudOwner = d.owner; isOwner = d.owner === me;
-        var m = pdfMap();
-        state = {books: (d.books || []).map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; c.pdf = m[b.id] || null; return c; }), updatedAt: d.updatedAt || 0};
+function initCloud(){
+  var P=null;try{if(window.parent&&window.parent!==window&&window.parent.document)P=window.parent;}catch(e){}
+  if(!P) return; cloudWin=P;
+  function go(be){
+    if(!be||!be.db) return;
+    be.user.id().then(function(me){
+      cloudMe=me; cloudRef=be.db.doc('estante/principal'); cloud=true; render();
+      cloudRef.onSnapshot(function(snap){
+        if(!snap.exists){cloudEmpty=true;isOwner=false;render();return;}
+        var d=snap.data(); cloudEmpty=false; cloudOwner=d.owner; isOwner=d.owner===me;
+        state={books:(d.books||[]).map(function(b){var c={};for(var k in b)c[k]=b[k];return c;}),updatedAt:d.updatedAt||0};
         render();
-      }, function () {});
+      },function(){});
     });
   }
-  try {
-    if (P.mpBackend) return go(P.mpBackend);
-    P.addEventListener('mp-backend', function () { go(P.mpBackend); }, {once: true});
-  } catch (e) {}
+  try{ if(P.mpBackend) return go(P.mpBackend); P.addEventListener('mp-backend',function(){go(P.mpBackend);},{once:true}); }catch(e){}
 }
-
-/* PDFs guardados só neste aparelho (IndexedDB) quando a estante roda fora do Claude */
-var localPdf = false;
-function idb() {
-  return new Promise(function (ok, no) {
-    var rq = indexedDB.open('minha-estante-pdfs', 1);
-    rq.onupgradeneeded = function () { rq.result.createObjectStore('pdfs'); };
-    rq.onsuccess = function () { ok(rq.result); }; rq.onerror = function () { no(rq.error); };
-  });
-}
-function idbDo(mode, fn) {
-  return idb().then(function (db) { return new Promise(function (ok, no) {
-    var tx = db.transaction('pdfs', mode), st = tx.objectStore('pdfs'), rq = fn(st);
-    tx.oncomplete = function () { ok(rq && rq.result); }; tx.onerror = function () { no(tx.error); };
-  }); });
-}
-function getBlob(id) {
-  if (localPdf) return idbDo('readonly', function (st) { return st.get(id); }).then(function (blob) { if (!blob) throw new Error('missing'); return blob; });
-  return fetch('/_blob/' + id, {credentials: 'same-origin'}).then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.blob(); });
-}
-function useLocalPdfs() {
-  if (!window.indexedDB) return;
-  localPdf = true;
-  assetsApi = {
-    upload: function (file) {
-      var id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-      return idbDo('readwrite', function (st) { return st.put(file, id); }).then(function () { return {id: id, sizeBytes: file.size}; },
-        function () { var e = new Error('quota'); e.code = 'too_large'; throw e; });
-    },
-    delete: function (id) { return idbDo('readwrite', function (st) { return st.delete(id); }); }
-  };
-  downloadsApi = {
-    save: function (o) {
-      var url = URL.createObjectURL(o.data), a = document.createElement('a');
-      a.href = url; a.download = o.filename; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      return Promise.resolve();
-    }
-  };
-  assetsChecked = true;
-}
-
-render();
-if (window.claude && typeof window.claude.use === 'function') {
-  window.claude.use('artifact').then(function (a) { api = a; apiChecked = true; render(); }, function () { apiChecked = true; render(); });
-  window.claude.use('downloads').then(function (d) { downloadsApi = d; }, function () {});
-  window.claude.use('assets').then(function (a) { assetsApi = a; assetsChecked = true; }, function () { assetsChecked = true; });
-} else { useLocalPdfs(); apiChecked = true; assetsChecked = true; render(); initCloud(); }
+render(); initCloud();
 })();
 </script>
 </body>
