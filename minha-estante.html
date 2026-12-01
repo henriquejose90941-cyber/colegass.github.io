@@ -248,6 +248,11 @@ function listHTML() {
   return html;
 }
 function saveNote() {
+  if (cloud) {
+    if (cloudEmpty) return 'Esta estante ainda só existe neste navegador. <button type="button" class="btn primary" id="publish">Publicar para todos</button>';
+    if (isOwner) return 'Estante publicada: todo mundo que abre o site vê estes livros. PDFs anexados ficam só neste aparelho.';
+    return 'Você está vendo a estante compartilhada (somente leitura).';
+  }
   if (readOnly) return 'Esta visualização é somente leitura: alterações ficam guardadas apenas neste navegador.';
   if (api) return 'Cada alteração salva fica gravada nesta página.';
   if (apiChecked) return localPdf ? 'Alterações e PDFs ficam guardados apenas neste navegador, neste aparelho.' : 'Alterações ficam guardadas apenas neste navegador.';
@@ -264,7 +269,7 @@ function render() {
   }).join('');
   root.innerHTML =
     '<header class="top"><div><h1>Minha estante</h1><p class="sub">' + plural(n, 'livro', 'livros') + ', ' + plural(lidos, 'lido', 'lidos') + '</p></div>' +
-    '<button class="btn primary" id="add"' + (saving ? ' disabled' : '') + '>Adicionar livro</button></header>' +
+    ((cloud && !cloudEmpty && !isOwner) ? '' : '<button class="btn primary" id="add"' + (saving ? ' disabled' : '') + '>Adicionar livro</button>') + '</header>' +
     '<section class="shelf-wrap" aria-label="Estante"><div class="shelf">' + (spines || '<p class="shelf-empty">Sua estante está vazia.</p>') + '</div>' +
     '<ul class="legend" aria-label="Cores por status">' + STATUS.map(function (s) { return '<li><i class="dot s-' + s.id + '"></i>' + s.label + '</li>'; }).join('') + '</ul></section>' +
     '<section><div class="toolbar"><div class="chips">' +
@@ -281,6 +286,7 @@ root.addEventListener('click', function (e) {
   var t = e.target.closest('button');
   if (!t) return;
   if (t.id === 'add') return openBook(null);
+  if (t.id === 'publish') return publishCloud();
   if (t.dataset.filter) { ui.filter = t.dataset.filter; render(); return; }
   if (t.dataset.id) openBook(t.dataset.id);
 });
@@ -321,7 +327,9 @@ function openBook(id) {
     '<label>Autor<input name="author" maxlength="200" value="' + esc(d.author) + '"></label>' +
     '<label>Título original<input name="original" maxlength="300" value="' + esc(d.original) + '"></label>' +
     '<label>Páginas<input name="pages" type="number" min="1" max="20000" inputmode="numeric" value="' + esc(d.pages) + '"></label>' +
-    '<label>Idioma do exemplar<input name="lang" maxlength="60" value="' + esc(d.lang) + '"></label></div>' +
+    '<label>Idioma do exemplar<input name="lang" maxlength="60" value="' + esc(d.lang) + '"></label>' +
+    '<label class="full">Link para leitura (opcional)<input name="link" type="url" maxlength="500" placeholder="https://…" value="' + esc(d.link || '') + '"></label></div>' +
+    (d.link && /^https:\/\//i.test(d.link) ? '<p class="pdfrow"><a class="btn" href="' + esc(d.link) + '" target="_blank" rel="noopener noreferrer">Abrir link ↗</a></p>' : '') +
     '<fieldset class="seg"><legend>Status de leitura</legend>' + STATUS.map(function (s) {
       return '<label class="s-' + s.id + '"><input type="radio" name="status" value="' + s.id + '"' + (d.status === s.id ? ' checked' : '') + '><span>' + s.label + '</span></label>';
     }).join('') + '</fieldset>' +
@@ -336,6 +344,10 @@ function openBook(id) {
     '<span class="sp"></span><button type="button" class="btn" data-act="close">Cancelar</button>' +
     '<button type="submit" class="btn primary">' + (b ? 'Salvar alterações' : 'Adicionar livro') + '</button></div></form>';
   var f = dlg.querySelector('form');
+  if (cloud && !cloudEmpty && !isOwner) {
+    f.querySelectorAll('input,textarea').forEach(function (el) { el.disabled = true; });
+    f.querySelectorAll('button[type=submit],[data-act=del],[data-act=norate],[data-act=rmpdf],.file').forEach(function (el) { el.remove(); });
+  }
   function paintStars() {
     var v = +(f.querySelector('input[name=rating]:checked') || {value: 0}).value;
     f.querySelectorAll('.rate label').forEach(function (l) { l.classList.toggle('on', +l.dataset.v <= v); });
@@ -397,6 +409,8 @@ function openBook(id) {
     rec.status = String(fd.get('status') || 'quero');
     rec.rating = +(fd.get('rating') || 0);
     rec.notes = String(fd.get('notes') || '');
+    var lk = String(fd.get('link') || '').trim();
+    rec.link = /^https:\/\/\S+$/i.test(lk) ? lk.slice(0, 500) : '';
     if (!b) state.books.push(rec);
     dlg.close();
     persist(b ? 'Alterações salvas.' : 'Livro adicionado.');
@@ -581,6 +595,13 @@ function buildDoc() {
 }
 function persist(okMsg) {
   state.updatedAt = Date.now();
+  if (cloud && !cloudEmpty) {
+    if (!isOwner) { toast('Só o dono da estante pode fazer alterações.'); return; }
+    rememberPdfs(); render(); saveLocal();
+    cloudRef.set({owner: cloudOwner, books: stripForCloud(state.books), updatedAt: state.updatedAt})
+      .then(function () { toast(okMsg + ' Publicado para todos.'); }, function () { toast('Não foi possível publicar agora. A alteração ficou guardada neste navegador.'); });
+    return;
+  }
   render();
   if (!api || readOnly) {
     toast(saveLocal() ? okMsg + ' Guardado neste navegador.' : 'Não foi possível guardar a alteração neste navegador.');
@@ -605,6 +626,45 @@ function persist(okMsg) {
       toast('Não foi possível gravar na página agora. A alteração ficou guardada neste navegador.');
     }
   });
+}
+
+/* ---------- estante compartilhada (Firebase do site) ---------- */
+var cloud = false, cloudEmpty = false, isOwner = false, cloudOwner = null, cloudRef = null, cloudMe = null;
+var PDF_KEY = 'minha-estante:pdfs';
+function pdfMap() { try { return JSON.parse(localStorage.getItem(PDF_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function rememberPdfs() {
+  var m = pdfMap(); state.books.forEach(function (b) { if (b.pdf) m[b.id] = b.pdf; else delete m[b.id]; });
+  try { localStorage.setItem(PDF_KEY, JSON.stringify(m)); } catch (e) {}
+}
+function stripForCloud(books) {
+  return books.map(function (b) { var c = {}; for (var k in b) if (k !== 'pdf') c[k] = b[k]; return c; });
+}
+function publishCloud() {
+  if (!cloudRef || !cloudEmpty) return;
+  rememberPdfs();
+  cloudRef.set({owner: cloudMe, books: stripForCloud(state.books), updatedAt: Date.now()})
+    .then(function () { toast('Estante publicada para todos.'); }, function () { toast('Não foi possível publicar. Confira se as regras novas do Firebase foram publicadas.'); });
+}
+function initCloud() {
+  var P = window.parent && window.parent !== window ? window.parent : null;
+  if (!P) return;
+  function go(be) {
+    if (!be || !be.db) return;
+    be.user.id().then(function (me) {
+      cloudMe = me; cloudRef = be.db.doc('estante/principal'); cloud = true; render();
+      cloudRef.onSnapshot(function (snap) {
+        if (!snap.exists) { cloudEmpty = true; isOwner = false; render(); return; }
+        var d = snap.data(); cloudEmpty = false; cloudOwner = d.owner; isOwner = d.owner === me;
+        var m = pdfMap();
+        state = {books: (d.books || []).map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; c.pdf = isOwner ? (m[b.id] || null) : null; return c; }), updatedAt: d.updatedAt || 0};
+        render();
+      }, function () {});
+    });
+  }
+  try {
+    if (P.mpBackend) return go(P.mpBackend);
+    P.addEventListener('mp-backend', function () { go(P.mpBackend); }, {once: true});
+  } catch (e) {}
 }
 
 /* PDFs guardados só neste aparelho (IndexedDB) quando a estante roda fora do Claude */
@@ -653,7 +713,7 @@ if (window.claude && typeof window.claude.use === 'function') {
   window.claude.use('artifact').then(function (a) { api = a; apiChecked = true; render(); }, function () { apiChecked = true; render(); });
   window.claude.use('downloads').then(function (d) { downloadsApi = d; }, function () {});
   window.claude.use('assets').then(function (a) { assetsApi = a; assetsChecked = true; }, function () { assetsChecked = true; });
-} else { useLocalPdfs(); apiChecked = true; assetsChecked = true; render(); }
+} else { useLocalPdfs(); apiChecked = true; assetsChecked = true; render(); initCloud(); }
 })();
 </script>
 </body>
