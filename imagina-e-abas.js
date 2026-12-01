@@ -55,9 +55,12 @@ setup();
 (function(){
  let started=false;
  function show(){
-  const tabs=["mansao","imagina","quemsoueu"];
+  const tabs=["mansao","imagina","quemsoueu","estante"];
   const h=location.hash.slice(1); const t=tabs.includes(h)?h:"mansao";
   tabs.forEach(x=>{const el=document.getElementById("tab-"+x); if(el) el.hidden=t!==x;});
+  if(t==="estante"){const f=document.getElementById("estanteFrame");
+    if(f&&!f.getAttribute("src")){f.setAttribute("src","minha-estante.html");
+      setInterval(()=>{try{const d=f.contentDocument;if(d&&d.body){f.style.height=Math.max(window.innerHeight*0.85,d.documentElement.scrollHeight)+"px";}}catch(e){}},700);}}
   document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.tab===t?"page":"false"));
   if(t==="imagina"&&!started){started=true;
    const host=document.getElementById("imagina-host");const R=host.attachShadow({mode:"open"});
