@@ -273,20 +273,22 @@ function vChoose(){
   const target=targetOf(S.me), mine=target&&assignFor(target);
   const total=order().length, ready=order().filter(id=>assignFor(id)).length;
   let box;
-  if(!target) box=`<p>Você está só assistindo esta rodada.</p>`;
-  else if(mine) box=`<p>Você escolheu <b>${esc(mine.item)}</b> (${esc(mine.theme)}) para <b>${esc(nameOf(target))}</b>.</p><p class="mp-note">Aguardando os outros… (${ready}/${total})</p>`;
+  if(!target) box=`<p class="ch-msg">👀 Você está só assistindo esta rodada.</p>`;
+  else if(mine) box=`<div class="ch-done"><div class="ch-big">🎁</div><p>Você escolheu <b class="ch-blue">${esc(mine.item)}</b><br><small>${esc(mine.theme)}</small><br>para <b class="ch-name">${esc(nameOf(target))}</b> 💜</p>
+    <p class="ch-wait">⏳ Esperando os amigos… <b class="ch-blue">${ready}/${total}</b></p><div class="ch-bar"><span style="width:${Math.round(100*ready/Math.max(1,total))}%"></span></div></div>`;
   else{
     const opts=CATS.map(c=>`<optgroup label="${esc(c)}">${TEMAS.map((t,i)=>t[0]===c?`<option value="${i}" ${S.theme===String(i)?"selected":""}>${esc(t[1])}</option>`:"").join("")}</optgroup>`).join("");
     const t=S.theme!==""&&S.theme!=="mix"&&S.theme!=="livre"?TEMAS[+S.theme]:null;
-    box=`<p>Escolha quem <b>${esc(nameOf(target))}</b> vai ser:</p>
-    <label class="mp-label" for="qseTheme">Tema</label>
+    box=`<p class="ch-who">🤫 Shhh… escolha quem <b class="ch-name">${esc(nameOf(target))}</b> vai ser!</p>
+    <label class="mp-label ch-label" for="qseTheme">🎨 Tema</label>
     <select id="qseTheme" class="qse-sel"><option value="mix" ${S.theme===""||S.theme==="mix"?"selected":""}>🎲 Misturar temas (sorteia tema e personagem)</option><option value="livre" ${S.theme==="livre"?"selected":""}>✏️ Escrever livremente</option>${opts}</select>
-    ${t?`<label class="mp-label" for="qseItem">Personagem / item</label><select id="qseItem" class="qse-sel"><option value="rand">🎲 Sortear um deste tema</option>${t[2].map((x,i)=>`<option value="${i}" ${S.item===String(i)?"selected":""}>${esc(x)}</option>`).join("")}</select>`:""}
-    ${S.theme==="livre"?`<label class="mp-label" for="qseFree">Quem vai ser</label><div class="mp-row"><input type="text" id="qseFree" maxlength="60" placeholder="Ex.: a tia do pavê"></div>`:""}
-    <div class="mp-row">${btn("assign","Confirmar","primary")}</div>`;
+    ${t?`<label class="mp-label ch-label" for="qseItem">🧸 Personagem / item</label><select id="qseItem" class="qse-sel"><option value="rand">🎲 Sortear um deste tema</option>${t[2].map((x,i)=>`<option value="${i}" ${S.item===String(i)?"selected":""}>${esc(x)}</option>`).join("")}</select>`:""}
+    ${S.theme==="livre"?`<label class="mp-label ch-label" for="qseFree">✏️ Quem vai ser</label><div class="mp-row"><input type="text" id="qseFree" maxlength="60" placeholder="Ex.: a tia do pavê"></div>`:""}
+    <div class="mp-row">${btn("assign","💌 Confirmar escolha","primary ch-go")}</div>`;
   }
-  return `<div class="mp-card wide"><h2>Escolha dos papéis</h2>${box}
-    <ul class="mp-players">${order().map(id=>`<li><span>${esc(nameOf(id))} escolhe para ${esc(nameOf(targetOf(id)))}</span><span>${assignFor(targetOf(id))?"✔":"…"}</span></li>`).join("")}</ul>
+  return `<div class="mp-card wide qse-choose"><div class="ch-deco" aria-hidden="true">🌸 ⭐ 🧁 🎀 ✨</div><h2>✨ Escolha dos papéis ✨</h2>${box}
+    <h3 class="ch-sub">💫 Quem escolhe para quem</h3>
+    <ul class="mp-players ch-list">${order().map(id=>`<li><span><b class="ch-name">${esc(nameOf(id))}</b> <span aria-hidden="true">➜</span><span class="sr-only"> escolhe para </span> <b class="ch-blue">${esc(nameOf(targetOf(id)))}</b></span><span class="ch-st">${assignFor(targetOf(id))?"✅ pronto":"💭 pensando…"}</span></li>`).join("")}</ul>
     <div class="mp-row">${isHost()?btn("lobby","Voltar ao lobby"):""}${btn("leave","Sair da sala")}</div>${msg()}</div>`;
 }
 function vGame(){
@@ -507,7 +509,35 @@ body.qse-on .tabs a[aria-current="page"]{color:#fff;border-color:transparent;bac
 #tab-quemsoueu .seat.mine .seat-name{background:#e0218a}
 #tab-quemsoueu .qse-rank-live{border-top:6px solid #ffd23f}
 #tab-quemsoueu .rank-list .medal{color:#e0218a}
-#tab-quemsoueu .rank-wait span{background:#ffe3f4;color:#9c1360}`;
+#tab-quemsoueu .rank-wait span{background:#ffe3f4;color:#9c1360}
+/* tela de escolha: branca, roxa e azul, fofinha */
+#tab-quemsoueu .qse-choose{background:#fff;border:3px solid #e9dcff;border-top:6px solid #9b5de5!important;border-radius:24px;box-shadow:0 10px 30px rgba(123,63,228,.15);color:#5b2a9e;position:relative;text-align:center}
+#tab-quemsoueu .qse-choose h2{background:none;-webkit-background-clip:initial;background-clip:initial;color:#7b3fe4;font-size:clamp(1.7rem,6vw,2.3rem)}
+#tab-quemsoueu .ch-deco{font-size:1.4rem;letter-spacing:.5rem;margin-bottom:.2rem;animation:chFloat 3s ease-in-out infinite}
+@keyframes chFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#tab-quemsoueu .ch-who{font-size:1.15rem;color:#5b2a9e;margin:.4rem 0 1rem}
+#tab-quemsoueu .ch-name{color:#7b3fe4}
+#tab-quemsoueu .ch-blue{color:#1e6fe0}
+#tab-quemsoueu .ch-label{color:#7b3fe4;font-weight:600;font-size:1rem;text-align:left;margin-top:1rem}
+#tab-quemsoueu .qse-choose .qse-sel,#tab-quemsoueu .qse-choose input[type=text]{background:#faf7ff;border:2px solid #d9c6ff;border-radius:16px;color:#5b2a9e;padding:.7rem .9rem;font-size:1rem}
+#tab-quemsoueu .qse-choose .qse-sel:focus,#tab-quemsoueu .qse-choose input[type=text]:focus{outline:3px solid #b9e0ff;border-color:#1e6fe0}
+#tab-quemsoueu .qse-choose option{color:#5b2a9e}
+#tab-quemsoueu .qse-choose optgroup{color:#1e6fe0}
+#tab-quemsoueu .qse-choose .mp-row{justify-content:center}
+#tab-quemsoueu .qse-choose button.ch-go{background:linear-gradient(180deg,#a66cff,#7b3fe4);border-color:#7b3fe4;border-radius:999px;padding:.75rem 1.6rem;font-size:1.05rem;box-shadow:0 6px 16px rgba(123,63,228,.35)}
+#tab-quemsoueu .qse-choose button:not(.primary):not(.danger){background:#fff;border:2px solid #d9c6ff;color:#7b3fe4;border-radius:999px}
+#tab-quemsoueu .ch-sub{color:#1e6fe0;font-size:1.1rem;margin-top:1.4rem}
+#tab-quemsoueu .ch-list li{background:#f6f0ff;border:2px dashed #e0d0ff;border-left:2px dashed #e0d0ff!important;border-radius:16px;text-align:left}
+#tab-quemsoueu .ch-st{font-size:.9rem;color:#1e6fe0;white-space:nowrap}
+#tab-quemsoueu .ch-done{background:#faf7ff;border:2px dashed #d9c6ff;border-radius:20px;padding:1rem}
+#tab-quemsoueu .ch-big{font-size:2.6rem;animation:chFloat 2.4s ease-in-out infinite}
+#tab-quemsoueu .ch-done small{color:#8a6bc4}
+#tab-quemsoueu .ch-wait{color:#5b2a9e;margin:.6rem 0 .4rem}
+#tab-quemsoueu .ch-bar{height:12px;background:#efe6ff;border-radius:999px;overflow:hidden}
+#tab-quemsoueu .ch-bar span{display:block;height:100%;background:linear-gradient(90deg,#1e6fe0,#9b5de5);border-radius:999px;transition:width .4s}
+#tab-quemsoueu .ch-msg{color:#5b2a9e;font-size:1.1rem}
+#tab-quemsoueu .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){#tab-quemsoueu .ch-deco,#tab-quemsoueu .ch-big{animation:none}}`;
 document.head.appendChild(pg);
 /* ---------- animação de abertura: bonequinhos de caderno ---------- */
 function maybeIntro(){
