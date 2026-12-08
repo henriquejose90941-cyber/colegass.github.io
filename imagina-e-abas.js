@@ -55,9 +55,23 @@ setup();
 (function(){
  let started=false;
  function show(){
-  const tabs=["mansao","imagina","quemsoueu","estante"];
+  const tabs=["mansao","imagina","quemsoueu","impostor","estante"];
   const h=location.hash.slice(1); const t=tabs.includes(h)?h:"mansao";
   tabs.forEach(x=>{const el=document.getElementById("tab-"+x); if(el) el.hidden=t!==x;});
+  document.body.classList.toggle("estante-on",t==="estante");
+  if(!document.getElementById("estanteTheme")){
+    const fl=document.createElement("link");fl.rel="stylesheet";fl.href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&display=swap";document.head.appendChild(fl);
+    const st=document.createElement("style");st.id="estanteTheme";st.textContent=`
+body.estante-on{background:#FFFDF7;background-image:linear-gradient(180deg,#FFF6DA 0,#FFFDF7 260px);color:#3B2414;color-scheme:light}
+body.estante-on::before{background:#FFF6DA}
+body.estante-on #fx,body.estante-on .qse-doodle{display:none}
+body.estante-on .tabs a{font-family:"Literata",Georgia,serif;font-weight:600;font-size:1.1rem;letter-spacing:0;color:#6B4423;background:#FFFFFF;border:2px solid #E9D8BC;text-shadow:none;box-shadow:0 2px 8px rgba(107,68,35,.1)}
+body.estante-on .tabs a:hover{border-color:#C9971A;color:#5C3A1E}
+body.estante-on .tabs a[aria-current="page"]{background:#F2C230;color:#3B2414;border-color:#C9971A;box-shadow:0 3px 12px rgba(201,151,26,.35)}
+body.estante-on #tab-estante{border-top:6px solid #6B4423;border-radius:14px;box-shadow:0 10px 30px rgba(107,68,35,.15);background:#FFFDF7;padding:0}
+body.estante-on #estanteFrame{background:#FFFDF7!important}`;
+    document.head.appendChild(st);
+  }
   if(t==="estante"){const f=document.getElementById("estanteFrame");
     if(f&&!f.getAttribute("src")){f.setAttribute("src","minha-estante.html");
       setInterval(()=>{try{const d=f.contentDocument;if(d&&d.body){f.style.height=Math.max(window.innerHeight*0.85,d.documentElement.scrollHeight)+"px";}}catch(e){}},700);}}
