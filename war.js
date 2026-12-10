@@ -88,6 +88,7 @@ function subscribe(code){
   S.subs.push(db.doc(base).onSnapshot(s=>{const prevTurn=G()&&G().turn+"|"+G().step;S.game=s.exists?s.data():null;S.loaded.game=true;
     if(G()&&prevTurn!==G().turn+"|"+G().step){S.sel=null;S.place={};}
     watchPrivate();render();},fail));
+  S.subs.push(db.collection(base+"/pacts").onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.pacts=o;pactNews();render();},()=>{}));
   S.subs.push(db.collection(base+"/players").onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.players=o;S.loaded.players=true;render();},fail));
   render();
 }
@@ -101,6 +102,38 @@ function watchPrivate(){
 }
 function leaveLocal(){unsub();S.code=null;S.game=null;ls.set("war-sala",null);render();}
 
+/* ---------- diplomacia: alianças ---------- */
+S.pacts={}; S.dipOpen=null; S.dipVs=-1; S.pactSeen={};
+const pactsM=()=>Object.entries(S.pacts||{}).map(([id,p])=>Object.assign({id},p)).filter(p=>p.match===M());
+const pairOf=(p,a,b)=>(p.from===a&&p.to===b)||(p.from===b&&p.to===a);
+const allied=(a,b)=>a!==b&&pactsM().some(p=>p.status==="ok"&&pairOf(p,a,b));
+const openPact=(a,b)=>pactsM().find(p=>(p.status==="ok"||p.status==="pending")&&pairOf(p,a,b));
+const pactRef=id=>S.db.doc("war/"+S.code+"/pacts/"+id);
+function pactNews(){
+  const me=myIdx(); if(me<0) return;
+  pactsM().forEach(p=>{const k=p.id+p.status; if(S.pactSeen[k]) return; S.pactSeen[k]=1;
+    if(!S.pactInit) return;
+    if(p.status==="pending"&&p.to===me) beepWar();
+    if((p.status==="broken"||p.status==="no")&&p.from===me) beepWar();
+  }); S.pactInit=true;
+}
+function beepWar(){try{const AC=S.ac||(S.ac=new (window.AudioContext||window.webkitAudioContext)());const t=AC.currentTime;
+  [[659,0],[880,.15]].forEach(([f,d])=>{const o=AC.createOscillator(),gn=AC.createGain();o.type="triangle";o.frequency.value=f;gn.gain.setValueAtTime(.0001,t+d);gn.gain.exponentialRampToValueAtTime(.2,t+d+.02);gn.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(gn);gn.connect(AC.destination);o.start(t+d);o.stop(t+d+.25);});
+  if(navigator.vibrate) navigator.vibrate(80);}catch(e){}}
+/* o computador responde às propostas (roda no aparelho do anfitrião) */
+function botDiplomacy(){
+  const g=G(); if(!g||g.phase!=="jogo"||!isHost()) return;
+  pactsM().forEach(p=>{
+    if(p.status!=="pending"||!g.P[p.to]||!g.P[p.to].bot||S.pactSeen["bot"+p.id]) return;
+    if(Date.now()-seenAt("pp"+p.id)<2500) return; S.pactSeen["bot"+p.id]=1;
+    const m=botMission(g,p.to), lead=g.P.map((_,i)=>i).filter(i=>g.P[i].alive).sort((a,b)=>terrCount(g,b)-terrCount(g,a))[0];
+    let yes=Math.random()<.35;
+    if(p.vs>=0&&(p.vs===lead||(m&&m.k==="kill"&&g.P[p.vs]&&g.P[p.vs].h===m.h))) yes=true;
+    if(m&&m.k==="kill"&&g.P[p.from].h===m.h) yes=false;
+    pactRef(p.id).update({status:yes?"ok":"no",ans:Date.now()}).catch(()=>{});
+  });
+}
+
 /* ---------- gravação ---------- */
 async function run(fn){
   if(S.busy) return; S.busy=true; S.msg=""; render();
@@ -110,7 +143,7 @@ async function run(fn){
 const clone=g=>JSON.parse(JSON.stringify(g));
 function addLog(g,txt){g.log=(g.log||[]).concat([txt]).slice(-40);}
 function commit(g){
-  const keys=["P","own","tr","turn","step","reinf","conq","trades","log","battle","pend","moved","rnd","phase","winner","winText","seq","roll","anim"];
+  const keys=["P","own","tr","turn","step","reinf","conq","trades","log","battle","pend","moved","rnd","phase","winner","winText","seq","roll","anim","movedIn"];
   const patch={}; g.seq=(g.seq||0)+1; keys.forEach(k=>{if(k in g) patch[k]=g[k]===undefined?null:g[k];});
   return S.db.doc("war/"+S.code).update(patch);
 }
@@ -128,7 +161,7 @@ function nextTurn(g){
   if(g.conq&&g.P[p].alive){g.P[p].cards=Math.min(CARD_MAX,(g.P[p].cards||0)+1);addLog(g,"🏳️ "+pName(g,p)+" ganhou um estandarte.");}
   if(checkWin(g,p)) return g;
   let q=p; do{ q=(q+1)%g.P.length; if(q===0) g.rnd=(g.rnd||1)+1; }while(!g.P[q].alive&&q!==p);
-  g.turn=q; g.step="reforco"; g.reinf=reinfFor(g,q); g.conq=false; g.moved=false; g.pend=null; g.battle=null; g.roll=null;
+  g.turn=q; g.step="reforco"; g.reinf=reinfFor(g,q); g.conq=false; g.moved=false; g.movedIn=null; g.pend=null; g.battle=null; g.roll=null;
   addLog(g,"⏳ Vez de "+pName(g,q)+".");
   return g;
 }
@@ -164,6 +197,16 @@ function finishMove(g,n){
   g.anim={k:"move",from:pd.from,to:pd.to,n,p:g.turn,at:Date.now()};
   checkWin(g,g.turn);
   const alive=g.P.filter(x=>x.alive).length; if(g.phase!=="fim"&&alive===1){g.phase="fim";g.winner=g.turn;g.winText="Ser o último reino de pé.";}
+  return g;
+}
+
+/* tropas que ainda podem se mover neste turno (as que chegaram remanejadas ficam paradas) */
+const freeTroops=(g,t)=>Math.max(0,g.tr[t]-1-((g.movedIn&&g.movedIn[t])||0));
+function doMove(g,from,to,n){
+  n=Math.max(1,Math.min(freeTroops(g,from),n)); if(!n) return g;
+  g.tr[from]-=n; g.tr[to]+=n; g.movedIn=(g.movedIn||Array(NT).fill(0)).slice(); g.movedIn[to]=(g.movedIn[to]||0)+n;
+  g.anim={k:"move",from,to,n,p:g.turn,at:Date.now()};
+  addLog(g,"🐎 "+pName(g,g.turn)+" moveu "+n+" tropa(s) de "+T[from].n+" para "+T[to].n+".");
   return g;
 }
 
@@ -234,15 +277,21 @@ const A={
   forceDef:()=>autoDefend(),
   autoDef:()=>{S.autoDef=!S.autoDef; ls.set("war-autodef",S.autoDef?"1":null); render();},
   endAttack:()=>{const g=clone(G()); if(g.pend||g.roll) return; g.step="mover"; g.battle=null; S.sel=null; run(()=>commit(g));},
-  doFortify:()=>{const g=clone(G()); const sel=S.sel; if(!sel||sel.to==null||g.moved) return;
-    const n=Math.max(1,Math.min(g.tr[sel.from]-1,S.moveN)); g.tr[sel.from]-=n; g.tr[sel.to]+=n; g.moved=true; g.anim={k:"move",from:sel.from,to:sel.to,n,p:g.turn,at:Date.now()};
-    addLog(g,"🐎 "+pName(g,g.turn)+" moveu "+n+" tropa(s) de "+T[sel.from].n+" para "+T[sel.to].n+"."); S.sel=null; run(()=>commit(g));},
+  doFortify:()=>{const g=clone(G()); const sel=S.sel; if(!sel||sel.to==null||freeTroops(g,sel.from)<1) return;
+    doMove(g,sel.from,sel.to,S.moveN); S.sel=null; return run(()=>commit(g));
+  },
   endTurn:()=>{const g=clone(G()); if(g.pend||g.step==="reforco") return; nextTurn(g); S.sel=null; run(()=>commit(g));},
   skip:()=>{const g=clone(G()); addLog(g,"⏭️ O anfitrião pulou a vez de "+pName(g,g.turn)+"."); g.conq=false; if(g.pend) finishMove(g,1); nextTurn(g); run(()=>commit(g));},
   takeOver:()=>{const g=clone(G()),p=g.turn; g.P[p].bot=true; g.P[p].name+=" 🤖"; addLog(g,"🤖 O computador assumiu "+pName(g,p)+".");
     run(async()=>{const hs=Object.assign({match:M(),bots:{}},S.hs||{}); hs.bots=Object.assign({},hs.bots,{[g.P[p].id]:{k:"terr",n:17}});
       await S.db.doc("war/"+S.code+"/hs/m"+M()).set(hs); await commit(g);});},
-  mis:()=>{S.showMis=!S.showMis;render();}
+  mis:()=>{S.showMis=!S.showMis;render();},
+  dip:i=>{S.dipOpen=S.dipOpen===i?null:i;S.dipVs=-1;render();},
+  propose:()=>{const g=G(), me=myIdx(), to=S.dipOpen; if(me<0||to==null||openPact(me,to)) return;
+    const id="m"+M()+"_"+Date.now().toString(36)+Math.floor(Math.random()*1e4);
+    run(async()=>{await pactRef(id).set({match:M(),from:me,to,vs:S.dipVs,status:"pending",by:S.me,at:Date.now()});S.dipOpen=null;});},
+  pactAns:(id,ok)=>run(()=>pactRef(id).update({status:ok?"ok":"no",ans:Date.now()})),
+  pactEnd:(id,kind)=>run(()=>pactRef(id).update({status:kind,ans:Date.now(),endBy:myIdx()}))
 };
 function clickTerr(t){
   const g=G(); if(!myTurn()||S.busy) return;
@@ -253,13 +302,14 @@ function clickTerr(t){
   if(g.pend) return;
   if(g.step==="ataque"){
     if(g.own[t]===p){ S.sel=g.tr[t]>=2?{from:t,to:null}:null; if(g.tr[t]<2) S.msg="Precisa de pelo menos 2 tropas para atacar."; else S.msg=""; return render(); }
-    if(S.sel&&T[S.sel.from].a.includes(t)){ S.sel.to=t; S.msg=""; return render(); }
+    if(S.sel&&T[S.sel.from].a.includes(t)){ if(allied(p,g.own[t])){S.msg="🤝 "+g.P[g.own[t]].name+" é seu aliado. Rompa a aliança para atacar.";return render();} S.sel.to=t; S.msg=""; return render(); }
     return;
   }
-  if(g.step==="mover"&&!g.moved){
+  if(g.step==="mover"){
     if(g.own[t]!==p) return;
-    if(S.sel&&S.sel.from!==t&&T[S.sel.from].a.includes(t)){ S.sel.to=t; S.moveN=g.tr[S.sel.from]-1; return render(); }
-    S.sel=g.tr[t]>=2?{from:t,to:null}:null; return render();
+    if(S.sel&&S.sel.from!==t&&T[S.sel.from].a.includes(t)){ S.sel.to=t; S.moveN=freeTroops(g,S.sel.from); return render(); }
+    S.sel=freeTroops(g,t)>=1?{from:t,to:null}:null;
+    S.msg=S.sel?"":(g.tr[t]>1?"As tropas de "+T[t].n+" já se moveram neste turno.":"Precisa deixar pelo menos 1 tropa em "+T[t].n+"."); return render();
   }
 }
 
@@ -272,7 +322,7 @@ function botTick(){
   if(S.botSeq===g0.seq) return; S.botSeq=g0.seq;
   const g=clone(g0), m=botMission(g,p), mr=missionRegions(m);
   const kill=m&&m.k==="kill"?g.P.findIndex(x=>x.h===m.h):-1;
-  const enemyN=t=>T[t].a.filter(u=>g.own[u]!==p);
+  const enemyN=t=>T[t].a.filter(u=>g.own[u]!==p&&!allied(p,g.own[u]));
   const value=u=>(mr.includes(T[u].r)?3:0)+(g.own[u]===kill?3:0)+(REG[T[u].r].ids.filter(i=>g.own[i]!==p).length<=2?2:0);
   if(g.step==="reforco"){
     if((g.P[p].cards||0)>=3&&((g.P[p].cards||0)>=4||Math.random()<.5)){ const v=tradeValue(g); g.P[p].cards-=3; g.trades++; g.reinf+=v; addLog(g,"🏳️ "+pName(g,p)+" trocou 3 estandartes por +"+v+" tropas."); }
@@ -296,10 +346,11 @@ function botTick(){
   }
   if(g.step==="mover"){
     let mv=null;
-    g.own.forEach((o,i)=>{ if(o!==p||g.tr[i]<2||enemyN(i).length) return;
+    g.own.forEach((o,i)=>{ if(o!==p||freeTroops(g,i)<1||enemyN(i).length) return;
       const to=T[i].a.filter(u=>g.own[u]===p).sort((a,b)=>enemyN(b).length-enemyN(a).length)[0];
-      if(to!=null&&(!mv||g.tr[i]>mv.n)) mv={i,to,n:g.tr[i]}; });
-    if(mv&&!g.moved){ g.tr[mv.i]-=mv.n-1; g.tr[mv.to]+=mv.n-1; g.moved=true; g.anim={k:"move",from:mv.i,to:mv.to,n:mv.n-1,p,at:Date.now()}; addLog(g,"🐎 "+pName(g,p)+" moveu "+(mv.n-1)+" tropa(s) para "+T[mv.to].n+"."); }
+      if(to!=null&&(!mv||freeTroops(g,i)>mv.n)) mv={i,to,n:freeTroops(g,i)}; });
+    const nMoves=(g.movedIn||[]).filter(x=>x>0).length;
+    if(mv&&nMoves<4){ doMove(g,mv.i,mv.to,mv.n); return void commit(g).catch(()=>{S.botSeq=null;}); }
     nextTurn(g); return void commit(g).catch(()=>{S.botSeq=null;});
   }
 }
@@ -332,6 +383,7 @@ function rollDuty(){
   if(humanDef&&cur.bot&&age>DEF_WAIT) return autoDefend();
 }
 setInterval(rollDuty,300);
+setInterval(botDiplomacy,700);
 setInterval(()=>{const g=G(); if(g&&g.roll&&!(document.activeElement&&root.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")) render();},1000);
 
 /* ---------- desenho ---------- */
@@ -343,8 +395,8 @@ function mapSVG(){
   const targets=new Set(); const sources=new Set();
   if(mine&&!g.pend){
     if(g.step==="reforco") g.own.forEach((o,i)=>{if(o===p)targets.add(i);});
-    if(g.step==="ataque"){ if(sel) T[sel.from].a.forEach(u=>{if(g.own[u]!==p)targets.add(u);}); else g.own.forEach((o,i)=>{if(o===p&&g.tr[i]>=2&&T[i].a.some(u=>g.own[u]!==p))sources.add(i);}); }
-    if(g.step==="mover"&&!g.moved){ if(sel) T[sel.from].a.forEach(u=>{if(g.own[u]===p)targets.add(u);}); else g.own.forEach((o,i)=>{if(o===p&&g.tr[i]>=2&&T[i].a.some(u=>g.own[u]===p))sources.add(i);}); }
+    if(g.step==="ataque"){ const foe=u=>g.own[u]!==p&&!allied(p,g.own[u]); if(sel) T[sel.from].a.forEach(u=>{if(foe(u))targets.add(u);}); else g.own.forEach((o,i)=>{if(o===p&&g.tr[i]>=2&&T[i].a.some(foe))sources.add(i);}); }
+    if(g.step==="mover"){ if(sel) T[sel.from].a.forEach(u=>{if(g.own[u]===p)targets.add(u);}); else g.own.forEach((o,i)=>{if(o===p&&freeTroops(g,i)>=1&&T[i].a.some(u=>g.own[u]===p))sources.add(i);}); }
   }
   const b=g.battle&&Date.now()-g.battle.at<6000?g.battle:null;
   const sea=MAP.sea.map(([a,c])=>`<line x1="${T[a].x}" y1="${T[a].y}" x2="${T[c].x}" y2="${T[c].y}" class="war-route"/>`).join("");
@@ -359,6 +411,7 @@ function mapSVG(){
       <path d="M-13,-15 H13 V2 C13,12 0,18 0,18 C0,18 -13,12 -13,2 Z" fill="${colorOfP(o)}" stroke="#2b1d10" stroke-width="2"/>
       <text y="4" class="war-n">${g.tr[i]+add}</text>
       ${add?`<text y="-20" class="war-add">+${add}</text>`:""}
+      ${g.step==="mover"&&g.movedIn&&g.movedIn[i]?`<text x="17" y="-10" class="war-lock">🐎${g.movedIn[i]}</text>`:""}
       <text y="31" class="war-name">${esc(t.n)}</text></g>`;}).join("");
   const arrow=sel&&sel.to!=null?`<line x1="${T[sel.from].x}" y1="${T[sel.from].y}" x2="${T[sel.to].x}" y2="${T[sel.to].y}" class="war-arrow ${g.step}" marker-end="url(#warHead)"/>`:"";
   const lastArrow=!arrow&&b?`<line x1="${T[b.from].x}" y1="${T[b.from].y}" x2="${T[b.to].x}" y2="${T[b.to].y}" class="war-arrow ataque" marker-end="url(#warHead)"/>`:"";
@@ -458,20 +511,49 @@ function controls(){
   if(g.step==="mover"){
     const sel=S.sel;
     return `<div class="war-panel me"><h3>🐎 Mover tropas</h3>
-      ${g.moved?`<p>Movimento feito.</p>`:!sel?`<p>Opcional: toque num território seu e depois num vizinho seu para mover tropas (uma vez por turno).</p>`
-        :sel.to==null?`<p>De <b>${esc(T[sel.from].n)}</b>: toque no território vizinho seu.</p>`
-        :`<p>${esc(T[sel.from].n)} ➜ ${esc(T[sel.to].n)}</p><div class="war-row war-stepper">${btn("mv","−","small",S.moveN<=1,'data-d="-1"')}<b class="war-big">${S.moveN}</b>${btn("mv","+","small",S.moveN>=g.tr[sel.from]-1,'data-d="1"')}</div>${btn("doFortify","Mover","primary")}`}
+      ${!sel?`<p>Opcional: toque num território seu (contornado em dourado) e depois num vizinho seu. Dá para mover <b>quantas vezes quiser</b>.</p>
+          <p class="war-note">Cada tropa só se move uma vez por turno: as que chegaram num território ficam lá até o próximo turno.</p>`
+        :sel.to==null?`<p>De <b>${esc(T[sel.from].n)}</b> (${freeTroops(g,sel.from)} tropa(s) livre(s)): toque no território vizinho seu.</p>`
+        :`<p>${esc(T[sel.from].n)} ➜ ${esc(T[sel.to].n)}</p><div class="war-row war-stepper">${btn("mv","−","small",S.moveN<=1,'data-d="-1"')}<b class="war-big">${S.moveN}</b>${btn("mv","+","small",S.moveN>=freeTroops(g,sel.from),'data-d="1"')}</div>${btn("doFortify","Mover","primary")}`}
       <div class="war-row">${btn("endTurn","✅ Terminar turno","gold")}</div>${msg()}</div>`;
   }
   return "";
+}
+function dipForm(i){
+  const g=G(), me=myIdx(), opts=g.P.map((pl,k)=>k).filter(k=>k!==i&&k!==me&&g.P[k].alive);
+  return `<li class="war-dipform"><b>🤝 Propor aliança a ${esc(g.P[i].name)}</b>
+    <label>Contra quem?<select data-act="dipVs" class="war-sel"><option value="-1">Ninguém em especial (paz entre nós)</option>${opts.map(k=>`<option value="${k}" ${S.dipVs===k?"selected":""}>${esc(HOUSES[g.P[k].h].e+" "+g.P[k].name)}</option>`).join("")}</select></label>
+    <p class="war-note">Enquanto a aliança valer, vocês não podem atacar um ao outro. Qualquer um pode romper quando quiser.</p>
+    <div class="war-row">${btn("propose","Enviar proposta","primary")}${btn("dip","Cancelar","small",false,`data-p="${i}"`)}</div></li>`;
+}
+function diplomacy(){
+  const g=G(), me=myIdx(); if(g.phase!=="jogo") return "";
+  const ps=pactsM(), vsTxt=p=>p.vs>=0&&g.P[p.vs]?` contra ${crest(p.vs)} ${esc(g.P[p.vs].name)}`:"";
+  const toMe=ps.filter(p=>p.status==="pending"&&p.to===me);
+  const mine=ps.filter(p=>p.status==="pending"&&p.from===me);
+  const active=ps.filter(p=>p.status==="ok"&&g.P[p.from].alive&&g.P[p.to].alive);
+  const news=ps.filter(p=>(p.status==="no"||p.status==="broken")&&(p.from===me||p.to===me)&&Date.now()-(p.ans||0)<90000);
+  if(!toMe.length&&!mine.length&&!active.length&&!news.length) return "";
+  return `<div class="war-panel war-dip${toMe.length?" alert":""}"><h3>🤝 Diplomacia</h3>
+    ${toMe.map(p=>`<div class="war-pact in"><p>${crest(p.from)} <b>${esc(g.P[p.from].name)}</b> propõe uma aliança${vsTxt(p)}.</p>
+      <div class="war-row">${btn("pactAns","✅ Aceitar","gold",false,`data-id="${esc(p.id)}" data-v="1"`)}${btn("pactAns","Recusar","small",false,`data-id="${esc(p.id)}" data-v="0"`)}</div></div>`).join("")}
+    ${active.map(p=>{const inIt=p.from===me||p.to===me, other=p.from===me?p.to:p.from;
+      return `<div class="war-pact ok"><p>${crest(p.from)} ${esc(g.P[p.from].name)} 🤝 ${crest(p.to)} ${esc(g.P[p.to].name)}${vsTxt(p)}</p>
+      ${inIt?btn("pactEnd","💔 Romper aliança","small",false,`data-id="${esc(p.id)}" data-v="broken"`):""}</div>`;}).join("")}
+    ${mine.map(p=>`<div class="war-pact"><p>⏳ Aguardando ${crest(p.to)} <b>${esc(g.P[p.to].name)}</b> responder sua proposta${vsTxt(p)}.</p>${btn("pactEnd","Cancelar proposta","small",false,`data-id="${esc(p.id)}" data-v="cancel"`)}</div>`).join("")}
+    ${news.map(p=>{const other=p.from===me?p.to:p.from, who=p.status==="no"?p.to:(p.endBy>=0?p.endBy:other);
+      return `<p class="war-note">${p.status==="no"?`❌ ${esc(g.P[p.to].name)} recusou a aliança.`:who===me?`💔 Você rompeu a aliança com ${esc(g.P[other].name)}.`:`💔 ${esc(g.P[who].name)} rompeu a aliança com você!`}</p>`;}).join("")}
+  </div>`;
 }
 function sidebar(){
   const g=G(), me=myIdx();
   const players=g.P.map((pl,i)=>`<li class="${i===g.turn&&g.phase==="jogo"?"now":""}${pl.alive?"":" dead"}" style="--c:${HOUSES[pl.h].c}">
     ${crest(i)}<span class="war-pn"><b>${esc(pl.name)}</b>${pl.id===S.me?" (você)":""}<small>${esc(HOUSES[pl.h].n)}${pl.bot?" · 🤖":""}</small></span>
-    <span class="war-ps">${pl.alive?`🏰${terrCount(g,i)} ⚔️${troopCount(g,i)} 🏳️${pl.cards||0}`:"💀"}</span></li>`).join("");
+    <span class="war-ps">${pl.alive?`🏰${terrCount(g,i)} ⚔️${troopCount(g,i)} 🏳️${pl.cards||0}`:"💀"}</span>
+    ${me>=0&&i!==me&&pl.alive&&g.P[me].alive&&g.phase==="jogo"?(allied(me,i)?`<span class="war-ally" title="Aliado">🤝</span>`:openPact(me,i)?`<span class="war-ally wait" title="Proposta pendente">⏳</span>`:`<button class="war-dipbtn small" data-act="dip" data-p="${i}" title="Propor aliança a ${esc(pl.name)}">🤝</button>`):""}</li>
+    ${S.dipOpen===i?dipForm(i):""}`).join("");
   const mis=me>=0?(S.mission?`<div class="war-mis">${S.showMis?`<div class="war-mis-box"><p>📜 <b>Sua missão:</b> ${esc(S.mission.text)}</p>${missionProgress(S.mission.m)}</div><button class="link" data-act="mis">🙈 Esconder</button>`:`<button class="war-seal" data-act="mis">📜 Ver minha missão secreta</button>`}</div>`:`<div class="war-mis"><p class="war-note">Carregando sua missão…</p></div>`):"";
-  return `${mis}<div class="war-panel"><h3>Reinos — rodada ${g.rnd||1}</h3><ul class="war-players">${players}</ul></div>
+  return `${mis}${diplomacy()}<div class="war-panel"><h3>Reinos — rodada ${g.rnd||1}</h3><p class="war-note war-diphint">Toque em 🤝 ao lado de um reino para propor uma aliança.</p><ul class="war-players">${players}</ul></div>
     <details class="war-panel war-logbox"><summary>📖 Crônica da guerra</summary><ol>${(g.log||[]).slice().reverse().map(l=>`<li>${esc(l)}</li>`).join("")}</ol></details>
     <details class="war-panel"><summary>❓ Regras rápidas</summary><ul class="war-rules">
       <li>Reforço: metade dos seus territórios (mínimo 3) + bônus de cada região inteira.</li>
@@ -584,6 +666,10 @@ root.addEventListener("click",e=>{
   const t=e.target.closest("[data-act]"); if(!t||t.disabled) return;
   const a=t.dataset.act;
   if(a==="kick") return A.kick(t.dataset.id);
+  if(a==="dip") return A.dip(+t.dataset.p);
+  if(a==="pactAns") return A.pactAns(t.dataset.id,t.dataset.v==="1");
+  if(a==="pactEnd") return A.pactEnd(t.dataset.id,t.dataset.v);
+  if(a==="dipVs") return;
   if(a==="bots") return A.bots(+t.dataset.d);
   if(a==="step") return A.step(t.dataset.v==="all"?"all":+t.dataset.v);
   if(a==="attack") return A.attack(t.dataset.v==="1");
@@ -592,12 +678,14 @@ root.addEventListener("click",e=>{
   if(A[a]) A[a]();
 });
 root.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="warCode"){e.preventDefault();A.join();}});
+root.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.act==="dipVs"){S.dipVs=+e.target.value;}});
 /* legenda flutuante: passe o mouse sobre um território */
 function tipHTML(i){
   const g=G(), t=T[i], o=g.own[i], r=REG[t.r], me=myIdx();
   const mineR=me>=0?r.ids.filter(k=>g.own[k]===me).length:0;
   return `<b>${esc(t.n)}</b><span>Região: <b>${esc(r.name)}</b> (${me>=0?`você tem ${mineR}/${r.ids.length}`:r.ids.length+" territórios"}, bônus +${r.bonus})</span>
     <span>Dono: ${crest(o)} ${esc(g.P[o]?g.P[o].name:"")}${o===me?" (você)":""} · <b>${g.tr[i]}</b> tropa(s)</span>
+    ${o===me&&g.turn===me&&g.step==="mover"?`<span>Podem se mover agora: <b>${freeTroops(g,i)}</b></span>`:""}
     <span>Vizinhos: ${t.a.map(k=>esc(T[k].n)).join(", ")}</span>`;
 }
 root.addEventListener("pointermove",e=>{
@@ -729,6 +817,19 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 #war .war-dice.alert{border:2px solid #d4af37;background:#fff3c8;animation:warPulseBox 1.2s ease-in-out infinite}
 @keyframes warPulseBox{50%{box-shadow:0 0 0 5px rgba(212,175,55,.45)}}
 #war .war-dtitle{font-family:"Cinzel",serif;font-weight:800;margin:0 0 .3rem}
+#war .war-dip.alert{border-color:#d4af37;animation:warPulseBox 1.2s ease-in-out infinite}
+#war .war-pact{border-top:1px dashed #c9b48a;padding:.35rem 0}
+#war .war-pact:first-of-type{border-top:0}
+#war .war-pact p{margin:.1rem 0 .3rem}
+#war .war-pact.ok p{font-weight:700}
+#war button.war-dipbtn{padding:.15rem .4rem;font-size:1rem;line-height:1}
+#war .war-ally{font-size:1.1rem}
+#war .war-ally.wait{opacity:.7}
+#war .war-dipform{display:block!important;background:#fff8df!important;border:2px solid #d4af37;border-radius:8px;padding:.55rem .65rem!important}
+#war .war-dipform label{display:flex;flex-direction:column;gap:.25rem;margin-top:.4rem;font-size:.92rem}
+#war .war-sel{font:inherit;background:#fbf4e0;border:2px solid #7a5c3a;border-radius:8px;padding:.35rem .5rem;color:#2b1d10}
+#war .war-diphint{margin-top:-.2rem}
+#war .war-lock{font-size:11px;font-family:"Cinzel",serif;font-weight:800;fill:#2b1d10;paint-order:stroke;stroke:#f3e6c4;stroke-width:3px}
 #war .war-chk{display:flex;gap:.4rem;align-items:center;font-size:.88rem;margin-top:.5rem;cursor:pointer}
 #war .war-army{pointer-events:none}
 #war .war-sold-in{animation:warBob .32s ease-in-out infinite alternate}
