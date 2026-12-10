@@ -110,7 +110,7 @@ async function run(fn){
 const clone=g=>JSON.parse(JSON.stringify(g));
 function addLog(g,txt){g.log=(g.log||[]).concat([txt]).slice(-40);}
 function commit(g){
-  const keys=["P","own","tr","turn","step","reinf","conq","trades","log","battle","pend","moved","rnd","phase","winner","winText","seq"];
+  const keys=["P","own","tr","turn","step","reinf","conq","trades","log","battle","pend","moved","rnd","phase","winner","winText","seq","roll","anim"];
   const patch={}; g.seq=(g.seq||0)+1; keys.forEach(k=>{if(k in g) patch[k]=g[k]===undefined?null:g[k];});
   return S.db.doc("war/"+S.code).update(patch);
 }
@@ -128,18 +128,19 @@ function nextTurn(g){
   if(g.conq&&g.P[p].alive){g.P[p].cards=Math.min(CARD_MAX,(g.P[p].cards||0)+1);addLog(g,"🏳️ "+pName(g,p)+" ganhou um estandarte.");}
   if(checkWin(g,p)) return g;
   let q=p; do{ q=(q+1)%g.P.length; if(q===0) g.rnd=(g.rnd||1)+1; }while(!g.P[q].alive&&q!==p);
-  g.turn=q; g.step="reforco"; g.reinf=reinfFor(g,q); g.conq=false; g.moved=false; g.pend=null; g.battle=null;
+  g.turn=q; g.step="reforco"; g.reinf=reinfFor(g,q); g.conq=false; g.moved=false; g.pend=null; g.battle=null; g.roll=null;
   addLog(g,"⏳ Vez de "+pName(g,q)+".");
   return g;
 }
 /* batalha: até 3 dados para cada lado; empate favorece a defesa */
-function battle(g,from,to){
+const rollDice=n=>Array.from({length:n},d6).sort((a,b)=>b-a);
+function battle(g,from,to,ad,dd,rk){
   const p=g.own[from], dfd=g.own[to];
-  const na=Math.min(3,g.tr[from]-1), nd=Math.min(3,g.tr[to]);
-  const ad=Array.from({length:na},d6).sort((a,b)=>b-a), dd=Array.from({length:nd},d6).sort((a,b)=>b-a);
+  ad=ad||rollDice(Math.min(3,g.tr[from]-1)); dd=dd||rollDice(Math.min(3,g.tr[to]));
+  const na=ad.length, nd=dd.length;
   let al=0,dl=0; for(let i=0;i<Math.min(na,nd);i++){ if(ad[i]>dd[i]) dl++; else al++; }
   g.tr[from]-=al; g.tr[to]-=dl;
-  g.battle={from,to,ad,dd,al,dl,a:p,d:dfd,won:false,at:Date.now()};
+  g.battle={from,to,ad,dd,al,dl,a:p,d:dfd,won:false,at:Date.now(),rk:rk||Date.now()+Math.random()};
   if(g.tr[to]<=0){
     g.own[to]=p; g.tr[to]=0; g.conq=true; g.battle.won=true;
     g.pend={from,to,max:Math.min(3,g.tr[from]-1)};
@@ -150,8 +151,17 @@ function battle(g,from,to){
   }
   return g;
 }
+/* ataque em duas etapas: o atacante rola, depois o defensor rola */
+function startAttack(g,from,to){
+  const p=g.own[from], d=g.own[to], at=Date.now();
+  g.roll={from,to,a:p,d,ad:rollDice(Math.min(3,g.tr[from]-1)),dd:null,nd:Math.min(3,g.tr[to]),at};
+  g.anim={k:"atk",from,to,n:g.roll.ad.length,p,at};
+  return g;
+}
+function resolveRoll(g){const r=g.roll; battle(g,r.from,r.to,r.ad,r.dd,r.at); g.roll=null; return g;}
 function finishMove(g,n){
   const pd=g.pend; n=Math.max(1,Math.min(pd.max,n)); g.tr[pd.to]=n; g.tr[pd.from]-=n; g.pend=null;
+  g.anim={k:"move",from:pd.from,to:pd.to,n,p:g.turn,at:Date.now()};
   checkWin(g,g.turn);
   const alive=g.P.filter(x=>x.alive).length; if(g.phase!=="fim"&&alive===1){g.phase="fim";g.winner=g.turn;g.winText="Ser o último reino de pé.";}
   return g;
@@ -211,15 +221,21 @@ const A={
     if((g.P[g.turn].cards||0)>=CARD_MAX){S.msg="Você tem "+CARD_MAX+" estandartes: troque 3 antes de continuar.";return render();}
     Object.entries(S.place).forEach(([t,n])=>g.tr[+t]+=n); addLog(g,"🛡️ "+pName(g,g.turn)+" posicionou "+g.reinf+" tropas.");
     g.reinf=0; g.step="ataque"; S.place={}; checkWin(g,g.turn); run(()=>commit(g));},
-  attack:blitz=>{const g=clone(G()); const sel=S.sel; if(!sel||sel.to==null) return;
+  attack:blitz=>{const g=clone(G()); const sel=S.sel; if(!sel||sel.to==null||g.roll) return;
     if(g.own[sel.from]!==g.turn||g.own[sel.to]===g.turn||g.tr[sel.from]<2) return;
+    if(!blitz){ startAttack(g,sel.from,sel.to); return run(()=>commit(g)); }
+    g.anim={k:"atk",from:sel.from,to:sel.to,n:Math.min(3,g.tr[sel.from]-1),p:g.turn,at:Date.now()};
     let k=0; do{ battle(g,sel.from,sel.to); k++; }while(blitz&&!g.pend&&g.tr[sel.from]>=2&&k<200);
     if(g.pend){S.moveN=g.pend.max;} if(g.tr[sel.from]<2&&!g.pend) S.sel=null;
     run(()=>commit(g));},
   moveConq:()=>{const g=clone(G()); if(!g.pend) return; finishMove(g,S.moveN); S.sel=null; run(()=>commit(g));},
-  endAttack:()=>{const g=clone(G()); if(g.pend) return; g.step="mover"; g.battle=null; S.sel=null; run(()=>commit(g));},
+  defend:()=>{const g=G(), r=g&&g.roll; if(!r||r.dd||!g.P[r.d]||g.P[r.d].id!==S.me) return;
+    const dd=rollDice(r.nd); run(()=>S.db.doc("war/"+S.code).update({roll:Object.assign({},r,{dd,dAt:Date.now()})}));},
+  forceDef:()=>autoDefend(),
+  autoDef:()=>{S.autoDef=!S.autoDef; ls.set("war-autodef",S.autoDef?"1":null); render();},
+  endAttack:()=>{const g=clone(G()); if(g.pend||g.roll) return; g.step="mover"; g.battle=null; S.sel=null; run(()=>commit(g));},
   doFortify:()=>{const g=clone(G()); const sel=S.sel; if(!sel||sel.to==null||g.moved) return;
-    const n=Math.max(1,Math.min(g.tr[sel.from]-1,S.moveN)); g.tr[sel.from]-=n; g.tr[sel.to]+=n; g.moved=true;
+    const n=Math.max(1,Math.min(g.tr[sel.from]-1,S.moveN)); g.tr[sel.from]-=n; g.tr[sel.to]+=n; g.moved=true; g.anim={k:"move",from:sel.from,to:sel.to,n,p:g.turn,at:Date.now()};
     addLog(g,"🐎 "+pName(g,g.turn)+" moveu "+n+" tropa(s) de "+T[sel.from].n+" para "+T[sel.to].n+"."); S.sel=null; run(()=>commit(g));},
   endTurn:()=>{const g=clone(G()); if(g.pend||g.step==="reforco") return; nextTurn(g); S.sel=null; run(()=>commit(g));},
   skip:()=>{const g=clone(G()); addLog(g,"⏭️ O anfitrião pulou a vez de "+pName(g,g.turn)+"."); g.conq=false; if(g.pend) finishMove(g,1); nextTurn(g); run(()=>commit(g));},
@@ -252,7 +268,7 @@ function botMission(g,p){return S.hs&&S.hs.bots?S.hs.bots[g.P[p].id]:null;}
 function missionRegions(m){return m&&m.k==="reg"?m.r:[];}
 function botTick(){
   const g0=G(); if(!g0||g0.phase!=="jogo"||!isHost()||S.busy||!S.hs) return;
-  const p=g0.turn; if(!g0.P[p].bot) return;
+  const p=g0.turn; if(!g0.P[p].bot||g0.roll) return;
   if(S.botSeq===g0.seq) return; S.botSeq=g0.seq;
   const g=clone(g0), m=botMission(g,p), mr=missionRegions(m);
   const kill=m&&m.k==="kill"?g.P.findIndex(x=>x.h===m.h):-1;
@@ -274,7 +290,7 @@ function botTick(){
       const ad=g.tr[i]-1, df=g.tr[u]; if(ad<2&&!(ad>=1&&df===1&&g.tr[i]>=3)) return; if(ad<df+1) return;
       const s=ad/df+value(u)*0.4; if(!best||s>best.s) best={i,u,s}; }); });
     S.botAttacks=(S.botTurn===M()+"_"+g.rnd+"_"+p)?(S.botAttacks||0)+1:1; S.botTurn=M()+"_"+g.rnd+"_"+p;
-    if(best&&S.botAttacks<=30){ battle(g,best.i,best.u); }
+    if(best&&S.botAttacks<=30){ startAttack(g,best.i,best.u); }
     else { g.step="mover"; g.battle=null; }
     return void commit(g).catch(()=>{S.botSeq=null;});
   }
@@ -283,11 +299,40 @@ function botTick(){
     g.own.forEach((o,i)=>{ if(o!==p||g.tr[i]<2||enemyN(i).length) return;
       const to=T[i].a.filter(u=>g.own[u]===p).sort((a,b)=>enemyN(b).length-enemyN(a).length)[0];
       if(to!=null&&(!mv||g.tr[i]>mv.n)) mv={i,to,n:g.tr[i]}; });
-    if(mv&&!g.moved){ g.tr[mv.i]-=mv.n-1; g.tr[mv.to]+=mv.n-1; g.moved=true; addLog(g,"🐎 "+pName(g,p)+" moveu "+(mv.n-1)+" tropa(s) para "+T[mv.to].n+"."); }
+    if(mv&&!g.moved){ g.tr[mv.i]-=mv.n-1; g.tr[mv.to]+=mv.n-1; g.moved=true; g.anim={k:"move",from:mv.i,to:mv.to,n:mv.n-1,p,at:Date.now()}; addLog(g,"🐎 "+pName(g,p)+" moveu "+(mv.n-1)+" tropa(s) para "+T[mv.to].n+"."); }
     nextTurn(g); return void commit(g).catch(()=>{S.botSeq=null;});
   }
 }
 setInterval(botTick,1100);
+
+/* ---------- rolagem da defesa ---------- */
+const DEF_WAIT=15000;
+S.autoDef=ls.get("war-autodef")==="1"; S.seen={}; S.resolving=null; S.defSent=null;
+const seenAt=k=>S.seen[k]||(S.seen[k]=Date.now());
+function rollRunner(g){const cur=g.P[g.turn];return cur.bot?isHost():cur.id===S.me;}
+function finishRoll(g2,isBot){
+  if(g2.pend&&!isBot) S.moveN=g2.pend.max;
+  if(isBot) return commit(g2).catch(()=>{S.resolving=null;});
+  run(()=>commit(g2));
+}
+function autoDefend(){
+  const g=G(), r=g&&g.roll; if(!r||r.dd||S.resolving===r.at||!rollRunner(g)) return;
+  S.resolving=r.at; const g2=clone(g); g2.roll.dd=rollDice(r.nd); resolveRoll(g2);
+  if(!g.P[r.d].bot) addLog(g2,"🎲 A defesa de "+pName(g2,r.d)+" foi rolada automaticamente."); finishRoll(g2,g.P[g.turn].bot);
+}
+function rollDuty(){
+  const g=G(); if(!g||g.phase!=="jogo"||!g.roll||S.busy) return;
+  const r=g.roll, def=g.P[r.d], cur=g.P[g.turn];
+  if(!r.dd&&def&&def.id===S.me&&!def.bot&&S.autoDef&&S.defSent!==r.at){S.defSent=r.at;setTimeout(()=>A.defend(),900);return;}
+  if(!rollRunner(g)) return;
+  if(r.dd){ if(S.resolving===r.at||Date.now()-seenAt("dd"+r.at)<1300) return;
+    S.resolving=r.at; const g2=clone(g); resolveRoll(g2); return void finishRoll(g2,cur.bot); }
+  const age=Date.now()-seenAt("r"+r.at), humanDef=def&&!def.bot&&S.players[def.id];
+  if(!humanDef&&age>1100) return autoDefend();
+  if(humanDef&&cur.bot&&age>DEF_WAIT) return autoDefend();
+}
+setInterval(rollDuty,300);
+setInterval(()=>{const g=G(); if(g&&g.roll&&!(document.activeElement&&root.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")) render();},1000);
 
 /* ---------- desenho ---------- */
 const btn=(act,label,cls,dis,extra)=>`<button data-act="${act}" ${extra||""} class="${cls||""}" ${dis||S.busy?"disabled":""}>${label}</button>`;
@@ -350,20 +395,39 @@ function missionProgress(m){
     return `<p class="war-progress-p">${crest(t)} <b>${esc(g.P[t].name)}</b> ainda tem <b>${g.own.filter(o=>o===t).length}</b> território(s).</p>`;}
   return "";
 }
+S.dStart={};
+function rolling(k){const s=S.dStart[k]; if(s==null){S.dStart[k]=performance.now();return true;} return performance.now()-s<850;}
+const dieEl=(v,cls,k)=>{const r=rolling(k);return `<span class="die ${cls}${r?" rolling":""}" data-k="${k}" data-v="${v}">${DIE[r?d6():v]}</span>`;};
+function trayRows(g,a,d,ad,dd,nd,rk){
+  return `<div><span class="war-dlab">⚔️ ${esc(pName(g,a))}</span>${ad.map((v,i)=>dieEl(v,"att",rk+"a"+i)).join("")}</div>
+    <div><span class="war-dlab">🛡️ ${esc(pName(g,d))}</span>${dd?dd.map((v,i)=>dieEl(v,"def",rk+"d"+i)).join(""):Array.from({length:nd},()=>`<span class="die def wait">❔</span>`).join("")}</div>`;
+}
 function dice(b){ if(!b) return "";
   const g=G();
-  return `<div class="war-dice"><div><span class="war-dlab">${esc(pName(g,b.a))}</span>${b.ad.map(v=>`<span class="die att">${DIE[v]}</span>`).join("")}</div>
-    <div><span class="war-dlab">${esc(pName(g,b.d))}</span>${b.dd.map(v=>`<span class="die def">${DIE[v]}</span>`).join("")}</div>
+  return `<div class="war-dice">${trayRows(g,b.a,b.d,b.ad,b.dd,b.dd.length,b.rk||b.at)}
     <p>${T[b.from].n} ➜ ${T[b.to].n}: ataque perdeu <b>${b.al}</b>, defesa perdeu <b>${b.dl}</b>${b.won?" — <b>conquistado!</b>":""}</p></div>`;
+}
+function pendingRoll(){
+  const g=G(), r=g.roll; if(!r) return "";
+  const def=g.P[r.d], age=Date.now()-seenAt("r"+r.at), left=Math.max(0,Math.ceil((DEF_WAIT-age)/1000));
+  const humanDef=def&&!def.bot&&S.players[def.id], meDef=def&&def.id===S.me, meAtk=rollRunner(g)&&!g.P[g.turn].bot;
+  let foot="";
+  if(r.dd) foot=`<p>🎲 Dados na mesa! Resolvendo a batalha…</p>`;
+  else if(meDef) foot=`<p><b>Sua vez de defender!</b> Role ${r.nd} dado(s).</p>${btn("defend","🎲 Rolar dados de defesa","gold")}
+      <label class="war-chk"><input type="checkbox" data-act="autoDef" ${S.autoDef?"checked":""}> Rolar minha defesa automaticamente nos próximos ataques</label>`;
+  else if(!humanDef) foot=`<p class="war-note">🤖 Rolando a defesa de ${esc(pName(g,r.d))}…</p>`;
+  else foot=`<p class="war-note">⏳ Aguardando ${esc(def.name)} rolar a defesa${left?` (${left}s)`:""}…</p>${meAtk&&age>DEF_WAIT?btn("forceDef","🎲 Rolar pela defesa","small"):""}`;
+  return `<div class="war-dice${meDef&&!r.dd?" alert":""}"><p class="war-dtitle">⚔️ ${esc(T[r.from].n)} ataca ${esc(T[r.to].n)}</p>${trayRows(g,r.a,r.d,r.ad,r.dd,r.nd,r.at)}${foot}</div>`;
 }
 function controls(){
   const g=G(), p=g.turn, cp=g.P[p];
   if(g.phase==="fim") return "";
   if(!myTurn()){
     const away=!cp.bot&&!S.players[cp.id];
-    return `<div class="war-panel"><h3>Vez de ${crest(p)} ${esc(cp.name)}</h3>
-      <p class="war-note">${cp.bot?"🤖 O computador está pensando…":g.step==="reforco"?"Posicionando tropas…":g.step==="ataque"?"Atacando…":"Movendo tropas…"}</p>
-      ${dice(g.battle)}
+    const iDef=g.roll&&!g.roll.dd&&g.P[g.roll.d]&&g.P[g.roll.d].id===S.me;
+    return `<div class="war-panel${iDef?" me":""}"><h3>${iDef?"🛡️ Você está sendo atacado!":`Vez de ${crest(p)} ${esc(cp.name)}`}</h3>
+      ${iDef?"":`<p class="war-note">${cp.bot?"🤖 O computador está pensando…":g.step==="reforco"?"Posicionando tropas…":g.step==="ataque"?"Atacando…":"Movendo tropas…"}</p>`}
+      ${g.roll?pendingRoll():dice(g.battle)}
       ${isHost()&&!cp.bot?`<div class="war-row">${btn("skip","⏭️ Pular vez","small")}${away?btn("takeOver","🤖 Computador assume","small"):""}</div>${away?`<p class="war-note">${esc(cp.name)} saiu da sala.</p>`:""}`:""}${msg()}</div>`;
   }
   if(g.step==="reforco"){
@@ -386,9 +450,10 @@ function controls(){
     return `<div class="war-panel me"><h3>⚔️ Ataque</h3>
       ${!sel?`<p>Toque num território seu com 2 ou mais tropas que faça fronteira com um inimigo.</p>`:sel.to==null?`<p>Atacando a partir de <b>${esc(T[sel.from].n)}</b> (${g.tr[sel.from]} tropas). Agora toque no inimigo vizinho.</p>`
         :`<p><b>${esc(T[sel.from].n)}</b> (${g.tr[sel.from]}) ➜ <b>${esc(T[sel.to].n)}</b> (${g.tr[sel.to]})</p>
-          <div class="war-row">${btn("attack","🎲 Atacar","primary",g.tr[sel.from]<2,'data-v="0"')}${btn("attack","⚡ Até o fim","",g.tr[sel.from]<2,'data-v="1"')}</div>`}
-      ${dice(g.battle)}
-      <div class="war-row">${btn("endAttack","Terminar ataques ➜ mover","small")}</div>${msg()}</div>`;
+          ${g.roll?"":`<div class="war-row">${btn("attack","🎲 Rolar dados de ataque","primary",g.tr[sel.from]<2,'data-v="0"')}${btn("attack","⚡ Batalha rápida","",g.tr[sel.from]<2,'data-v="1"')}</div>
+          <p class="war-note">Batalha rápida: os dados dos dois lados rolam sozinhos até conquistar ou ficar com 1 tropa.</p>`}`}
+      ${g.roll?pendingRoll():dice(g.battle)}
+      <div class="war-row">${btn("endAttack","Terminar ataques ➜ mover","small",!!g.roll)}</div>${msg()}</div>`;
   }
   if(g.step==="mover"){
     const sel=S.sel;
@@ -463,12 +528,55 @@ function view(){
   if(G().phase==="lobby") return vLobby();
   return vGame();
 }
+/* ---------- soldados marchando ---------- */
+const SVGNS="http://www.w3.org/2000/svg";
+const reduceMotion=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function soldier(color,flip){
+  return `<g transform="scale(${flip?-1.75:1.75},1.75)"><g class="war-sold-in">
+    <line class="war-leg l1" x1="-1.5" y1="2" x2="-1.5" y2="10" stroke="#2b1d10" stroke-width="2.2" stroke-linecap="round"/>
+    <line class="war-leg l2" x1="1.5" y1="2" x2="1.5" y2="10" stroke="#2b1d10" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="-3.6" y="-7.5" width="7.2" height="10.5" rx="2.2" fill="${color}" stroke="#2b1d10" stroke-width="1"/>
+    <line x1="6" y1="-19" x2="6" y2="9" stroke="#5a3b22" stroke-width="1.6"/><path d="M6,-23 l-2.4,5 h4.8z" fill="#cfd4d8" stroke="#2b1d10" stroke-width=".6"/>
+    <circle cy="-11" r="3.6" fill="#f1d3b0" stroke="#2b1d10" stroke-width=".8"/>
+    <path d="M-3.9,-11.4 a3.9,3.9 0 0 1 7.8,0 z" fill="#9aa3ab" stroke="#2b1d10" stroke-width=".7"/>
+    <path d="M-8.5,-5.5 h5.6 v5.2 c0,3.4 -2.8,5 -2.8,5 c0,0 -2.8,-1.6 -2.8,-5 z" fill="${color}" stroke="#2b1d10" stroke-width="1"/>
+  </g></g>`;
+}
+function drawArmy(){
+  const g=G(), a=g&&g.anim, svg=root.querySelector("svg.war-map");
+  if(!a||!svg||S.animT0==null||reduceMotion()) return;
+  const DUR=a.k==="atk"?1700:1500, el=performance.now()-S.animT0; if(el>=DUR) return;
+  const x1=T[a.from].x,y1=T[a.from].y,x2=T[a.to].x,y2=T[a.to].y,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  const n=Math.max(1,Math.min(5,a.n||1)), stop=a.k==="atk"?.7:.95, color=colorOfP(a.p);
+  const grp=document.createElementNS(SVGNS,"g"); grp.setAttribute("class","war-army");
+  let html=""; for(let i=0;i<n;i++) html+=`<g class="war-sold">${soldier(color,dx<0)}</g>`;
+  if(a.k==="atk") html+=`<text class="war-boom" x="0" y="0">💥</text>`;
+  if(n<(a.n||1)) html+=`<text class="war-more" x="0" y="0">×${a.n}</text>`;
+  grp.innerHTML=html; svg.appendChild(grp);
+  if(!grp.animate) return;
+  [...grp.querySelectorAll(".war-sold")].forEach((s,i)=>{
+    const off=(i-(n-1)/2)*19, back=(i%2)*13;
+    const sx=x1+nx*off-ux*back, sy=y1+ny*off-uy*back, ex=x1+dx*stop+nx*off-ux*back, ey=y1+dy*stop+ny*off-uy*back;
+    const an=s.animate([{transform:`translate(${sx}px,${sy}px)`,opacity:0},{transform:`translate(${sx+dx*.06}px,${sy+dy*.06}px)`,opacity:1,offset:.12},
+      {transform:`translate(${ex}px,${ey}px)`,opacity:1,offset:.82},{transform:`translate(${ex}px,${ey}px)`,opacity:0}],{duration:DUR,fill:"forwards"});
+    an.currentTime=el;
+  });
+  const boom=grp.querySelector(".war-boom");
+  if(boom){const bx=x1+dx*.86,by=y1+dy*.86;const an=boom.animate([{transform:`translate(${bx}px,${by}px) scale(0)`,opacity:0},{transform:`translate(${bx}px,${by}px) scale(0)`,opacity:0,offset:.6},
+      {transform:`translate(${bx}px,${by}px) scale(1.6)`,opacity:1,offset:.75},{transform:`translate(${bx}px,${by}px) scale(1)`,opacity:0}],{duration:DUR,fill:"forwards"});an.currentTime=el;}
+  const more=grp.querySelector(".war-more");
+  if(more){const an=more.animate([{transform:`translate(${x1}px,${y1-26}px)`,opacity:1},{transform:`translate(${x1+dx*stop}px,${y1+dy*stop-26}px)`,opacity:1,offset:.82},{transform:`translate(${x1+dx*stop}px,${y1+dy*stop-26}px)`,opacity:0}],{duration:DUR,fill:"forwards"});an.currentTime=el;}
+}
+setInterval(()=>{root.querySelectorAll(".die.rolling").forEach(el=>{const s=S.dStart[el.dataset.k];
+  if(s==null||performance.now()-s>=850){el.textContent=DIE[+el.dataset.v];el.classList.remove("rolling");} else el.textContent=DIE[d6()];});},70);
 function render(){
   const keep={}; root.querySelectorAll("input").forEach(i=>{if(i.id)keep[i.id]=i.value;});
   const openD=[...root.querySelectorAll("details[open] summary")].map(s=>s.textContent);
   root.innerHTML=view();
   for(const id in keep){const el=document.getElementById(id);if(el)el.value=keep[id];}
   root.querySelectorAll("details summary").forEach(s=>{if(openD.includes(s.textContent))s.parentNode.open=true;});
+  const a=G()&&G().anim; if(a&&a.at!==S.animAt){S.animAt=a.at;S.animT0=Math.abs(Date.now()-a.at)<10000?performance.now():null;}
+  drawArmy();
 }
 root.addEventListener("click",e=>{
   const rg=e.target.closest("[data-reg]"); if(rg){ S.hlReg=S.hlReg===rg.dataset.reg?null:rg.dataset.reg; render(); return; }
@@ -480,6 +588,7 @@ root.addEventListener("click",e=>{
   if(a==="step") return A.step(t.dataset.v==="all"?"all":+t.dataset.v);
   if(a==="attack") return A.attack(t.dataset.v==="1");
   if(a==="mv"){S.moveN=(S.moveN||1)+(+t.dataset.d);return render();}
+  if(a==="defend"&&navigator.vibrate) navigator.vibrate(40);
   if(A[a]) A[a]();
 });
 root.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="warCode"){e.preventDefault();A.join();}});
@@ -613,7 +722,23 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 #war .war-dice{background:rgba(255,255,255,.4);border:1px solid #c9b48a;border-radius:8px;padding:.45rem .6rem;margin:.5rem 0}
 #war .war-dice>div{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
 #war .war-dlab{font-size:.85rem;min-width:7rem}
-#war .die{font-size:2rem;line-height:1}
+#war .die{font-size:2.2rem;line-height:1;display:inline-block}
+#war .die.rolling{animation:warRoll .14s linear infinite}
+#war .die.wait{opacity:.45;font-size:1.6rem}
+@keyframes warRoll{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(18deg) translateY(-4px)}100%{transform:rotate(-18deg) translateY(0)}}
+#war .war-dice.alert{border:2px solid #d4af37;background:#fff3c8;animation:warPulseBox 1.2s ease-in-out infinite}
+@keyframes warPulseBox{50%{box-shadow:0 0 0 5px rgba(212,175,55,.45)}}
+#war .war-dtitle{font-family:"Cinzel",serif;font-weight:800;margin:0 0 .3rem}
+#war .war-chk{display:flex;gap:.4rem;align-items:center;font-size:.88rem;margin-top:.5rem;cursor:pointer}
+#war .war-army{pointer-events:none}
+#war .war-sold-in{animation:warBob .32s ease-in-out infinite alternate}
+#war .war-leg{transform-box:fill-box;transform-origin:50% 0}
+#war .war-leg.l1{animation:warStep .32s ease-in-out infinite alternate}
+#war .war-leg.l2{animation:warStep .32s ease-in-out infinite alternate-reverse}
+@keyframes warStep{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes warBob{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
+#war .war-boom{font-size:34px;text-anchor:middle;dominant-baseline:middle}
+#war .war-more{font-family:"Cinzel",serif;font-weight:800;font-size:15px;fill:#fff;paint-order:stroke;stroke:#2b1d10;stroke-width:3px;text-anchor:middle}
 #war .die.att{color:#9b2a1c}
 #war .die.def{color:#1f4e9c}
 #war .war-dice p{margin:.3rem 0 0;font-size:.9rem}
