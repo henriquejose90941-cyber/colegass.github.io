@@ -55,7 +55,7 @@ setup();
 (function(){
  let started=false;
  function show(){
-  const tabs=["mansao","imagina","quemsoueu","impostor","estante"];
+  const tabs=["mansao","imagina","quemsoueu","impostor","war","estante"];
   const h=location.hash.slice(1); const t=tabs.includes(h)?h:"mansao";
   tabs.forEach(x=>{const el=document.getElementById("tab-"+x); if(el) el.hidden=t!==x;});
   document.body.classList.toggle("estante-on",t==="estante");
