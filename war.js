@@ -191,6 +191,21 @@ function startAttack(g,from,to){
   g.anim={k:"atk",from,to,n:g.roll.ad.length,p,at};
   return g;
 }
+/* fuga: quem é atacado com 1 único soldado pode recuar para um vizinho seu */
+function fleeTargets(g,r){ if(!r||r.dd||g.tr[r.to]!==1||g.own[r.to]!==r.d) return [];
+  return T[r.to].a.filter(u=>g.own[u]===r.d); }
+function resolveFlee(g){ const r=g.roll, f=r.flee, p=r.a, d=r.d;
+  if(!fleeTargets(g,r).includes(f)){ g.roll.flee=null; g.roll.dd=rollDice(r.nd); return resolveRoll(g); }
+  g.tr[f]+=1; g.tr[r.to]=0; g.own[r.to]=p; g.conq=true;
+  g.battle={from:r.from,to:r.to,ad:r.ad,dd:[],al:0,dl:0,a:p,d,won:true,fled:f,at:Date.now(),rk:r.at};
+  g.pend={from:r.from,to:r.to,max:Math.min(3,g.tr[r.from]-1)};
+  g.anim={k:"move",from:r.to,to:f,n:1,p:d,at:Date.now()};
+  addLog(g,"🏃 "+pName(g,d)+" fugiu de "+T[r.to].n+" para "+T[f].n+". "+pName(g,p)+" tomou "+T[r.to].n+" sem luta.");
+  g.roll=null; return g;
+}
+function botFlee(g,r){ const opts=fleeTargets(g,r); if(!opts.length||r.ad.length<2||Math.random()>.7) return -1;
+  const danger=u=>T[u].a.filter(v=>g.own[v]!==r.d&&v!==r.to).length;
+  return opts.sort((a,b)=>danger(b)-danger(a)||g.tr[a]-g.tr[b])[0]; }
 function resolveRoll(g){const r=g.roll; battle(g,r.from,r.to,r.ad,r.dd,r.at); g.roll=null; return g;}
 function finishMove(g,n){
   const pd=g.pend; n=Math.max(1,Math.min(pd.max,n)); g.tr[pd.to]=n; g.tr[pd.from]-=n; g.pend=null;
@@ -272,7 +287,9 @@ const A={
     if(g.pend){S.moveN=g.pend.max;} if(g.tr[sel.from]<2&&!g.pend) S.sel=null;
     run(()=>commit(g));},
   moveConq:()=>{const g=clone(G()); if(!g.pend) return; finishMove(g,S.moveN); S.sel=null; run(()=>commit(g));},
-  defend:()=>{const g=G(), r=g&&g.roll; if(!r||r.dd||!g.P[r.d]||g.P[r.d].id!==S.me) return;
+  flee:f=>{const g=G(), r=g&&g.roll; if(!r||r.dd||r.flee!=null||!g.P[r.d]||g.P[r.d].id!==S.me||!fleeTargets(g,r).includes(f)) return;
+    run(()=>S.db.doc("war/"+S.code).update({roll:Object.assign({},r,{flee:f,dAt:Date.now()})}));},
+  defend:()=>{const g=G(), r=g&&g.roll; if(!r||r.dd||r.flee!=null||!g.P[r.d]||g.P[r.d].id!==S.me) return;
     const dd=rollDice(r.nd); run(()=>S.db.doc("war/"+S.code).update({roll:Object.assign({},r,{dd,dAt:Date.now()})}));},
   forceDef:()=>autoDefend(),
   zoom:()=>{S.zoom=!S.zoom; ls.set("war-zoom",S.zoom?"1":null); S.centerOn=S.sel?S.sel.from:-1; render();},
@@ -371,14 +388,18 @@ function finishRoll(g2,isBot){
 }
 function autoDefend(){
   const g=G(), r=g&&g.roll; if(!r||r.dd||S.resolving===r.at||!rollRunner(g)) return;
-  S.resolving=r.at; const g2=clone(g); g2.roll.dd=rollDice(r.nd); resolveRoll(g2);
+  S.resolving=r.at; const g2=clone(g);
+  if(g.P[r.d].bot){ const f=botFlee(g2,r); if(f>=0){ g2.roll.flee=f; resolveFlee(g2); return void finishRoll(g2,g.P[g.turn].bot); } }
+  g2.roll.dd=rollDice(r.nd); resolveRoll(g2);
   if(!g.P[r.d].bot) addLog(g2,"🎲 A defesa de "+pName(g2,r.d)+" foi rolada automaticamente."); finishRoll(g2,g.P[g.turn].bot);
 }
 function rollDuty(){
   const g=G(); if(!g||g.phase!=="jogo"||!g.roll||S.busy) return;
   const r=g.roll, def=g.P[r.d], cur=g.P[g.turn];
-  if(!r.dd&&def&&def.id===S.me&&!def.bot&&S.autoDef&&S.defSent!==r.at){S.defSent=r.at;setTimeout(()=>A.defend(),900);return;}
+  if(!r.dd&&r.flee==null&&def&&def.id===S.me&&!def.bot&&S.autoDef&&S.defSent!==r.at){S.defSent=r.at;setTimeout(()=>A.defend(),900);return;}
   if(!rollRunner(g)) return;
+  if(r.flee!=null&&!r.dd){ if(S.resolving===r.at||Date.now()-seenAt("fl"+r.at)<1100) return;
+    S.resolving=r.at; const g2=clone(g); resolveFlee(g2); return void finishRoll(g2,cur.bot); }
   if(r.dd){ if(S.resolving===r.at||Date.now()-seenAt("dd"+r.at)<1300) return;
     S.resolving=r.at; const g2=clone(g); resolveRoll(g2); return void finishRoll(g2,cur.bot); }
   const age=Date.now()-seenAt("r"+r.at), humanDef=def&&!def.bot&&S.players[def.id];
@@ -461,6 +482,7 @@ function trayRows(g,a,d,ad,dd,nd,rk){
 }
 function dice(b){ if(!b) return "";
   const g=G();
+  if(b.fled!=null) return `<div class="war-dice"><p>🏃 <b>${esc(pName(g,b.d))}</b> fugiu de ${esc(T[b.to].n)} para ${esc(T[b.fled].n)}.</p><p>${esc(pName(g,b.a))} tomou <b>${esc(T[b.to].n)}</b> sem luta — nenhuma tropa perdida.</p></div>`;
   return `<div class="war-dice">${trayRows(g,b.a,b.d,b.ad,b.dd,b.dd.length,b.rk||b.at)}
     <p>${T[b.from].n} ➜ ${T[b.to].n}: ataque perdeu <b>${b.al}</b>, defesa perdeu <b>${b.dl}</b>${b.won?" — <b>conquistado!</b>":""}</p></div>`;
 }
@@ -469,8 +491,11 @@ function pendingRoll(){
   const def=g.P[r.d], age=Date.now()-seenAt("r"+r.at), left=Math.max(0,Math.ceil((DEF_WAIT-age)/1000));
   const humanDef=def&&!def.bot&&S.players[def.id], meDef=def&&def.id===S.me, meAtk=rollRunner(g)&&!g.P[g.turn].bot;
   let foot="";
-  if(r.dd) foot=`<p>🎲 Dados na mesa! Resolvendo a batalha…</p>`;
-  else if(meDef) foot=`<p><b>Sua vez de defender!</b> Role ${r.nd} dado(s).</p>${btn("defend","🎲 Rolar dados de defesa","gold")}
+  const fl=meDef?fleeTargets(g,r):[];
+  if(r.flee!=null&&!r.dd) foot=`<p>🏃 ${esc(pName(g,r.d))} está fugindo para <b>${esc(T[r.flee].n)}</b>…</p>`;
+  else if(r.dd) foot=`<p>🎲 Dados na mesa! Resolvendo a batalha…</p>`;
+  else if(meDef) foot=`<p><b>Sua vez de defender!</b> Role ${r.nd} dado(s)${fl.length?" ou fuja com seu único soldado":""}.</p>${btn("defend","🎲 Rolar dados de defesa","gold")}
+      ${fl.length?`<div class="war-flee"><p class="war-note">🏃 <b>Fugir:</b> você perde ${esc(T[r.to].n)} sem luta, mas o soldado se salva no vizinho escolhido.</p><div class="war-row">${fl.map(u=>btn("flee","🏃 Fugir para "+esc(T[u].n)+" ("+g.tr[u]+"→"+(g.tr[u]+1)+")","small",false,`data-v="${u}"`)).join("")}</div></div>`:""}
       <label class="war-chk"><input type="checkbox" data-act="autoDef" ${S.autoDef?"checked":""}> Rolar minha defesa automaticamente nos próximos ataques</label>`;
   else if(!humanDef) foot=`<p class="war-note">🤖 Rolando a defesa de ${esc(pName(g,r.d))}…</p>`;
   else foot=`<p class="war-note">⏳ Aguardando ${esc(def.name)} rolar a defesa${left?` (${left}s)`:""}…</p>${meAtk&&age>DEF_WAIT?btn("forceDef","🎲 Rolar pela defesa","small"):""}`;
@@ -563,7 +588,8 @@ function sidebar(){
       <li>Reforço: metade dos seus territórios (mínimo 3) + bônus de cada região inteira.</li>
       <li>Ataque: até 3 dados de cada lado; empate é da defesa. Precisa de 2 tropas para atacar.</li>
       <li>Conquistou algo no turno? Ganha 1 estandarte. 3 estandartes viram tropas extras (4, 6, 8, 10…).</li>
-      <li>Mover: uma movimentação por turno, entre territórios seus vizinhos.</li>
+      <li>Fuga: atacado num território com só 1 soldado? Você pode fugir para um vizinho seu — perde o território sem luta, mas salva o soldado.</li>
+      <li>Mover: no fim do turno, quantas vezes quiser entre territórios seus vizinhos; cada tropa só se move uma vez por turno.</li>
       <li>Vence quem cumprir a missão secreta.</li></ul></details>`;
 }
 function vOff(){return `<div class="war-card"><h2>Reinos em Guerra indisponível</h2><p>Não foi possível conectar ao Firebase.</p><p class="war-note">Confira o <code>firebase-config.js</code>, o login anônimo e se a página está aberta pelo endereço do site.</p></div>`;}
@@ -686,6 +712,7 @@ root.addEventListener("click",e=>{
   if(a==="bots") return A.bots(+t.dataset.d);
   if(a==="step") return A.step(t.dataset.v==="all"?"all":+t.dataset.v);
   if(a==="attack") return A.attack(t.dataset.v==="1");
+  if(a==="flee") return A.flee(+t.dataset.v);
   if(a==="mv"){S.moveN=(S.moveN||1)+(+t.dataset.d);return render();}
   if(a==="defend"&&navigator.vibrate) navigator.vibrate(40);
   if(A[a]) A[a]();
@@ -862,6 +889,8 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 #war .war-dipform label{display:flex;flex-direction:column;gap:.25rem;margin-top:.4rem;font-size:.92rem}
 #war .war-sel{font:inherit;background:#fbf4e0;border:2px solid #7a5c3a;border-radius:8px;padding:.35rem .5rem;color:#2b1d10}
 #war .war-diphint{margin-top:-.2rem}
+#war .war-flee{margin-top:.6rem;padding-top:.5rem;border-top:1px dashed #7a5c3a}
+#war .war-flee .war-row{flex-wrap:wrap;gap:.4rem}
 #war .war-lock{font-size:11px;font-family:"Cinzel",serif;font-weight:800;fill:#2b1d10;paint-order:stroke;stroke:#f3e6c4;stroke-width:3px}
 #war .war-chk{display:flex;gap:.4rem;align-items:center;font-size:.88rem;margin-top:.5rem;cursor:pointer}
 #war .war-army{pointer-events:none}
