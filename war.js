@@ -275,6 +275,7 @@ const A={
   defend:()=>{const g=G(), r=g&&g.roll; if(!r||r.dd||!g.P[r.d]||g.P[r.d].id!==S.me) return;
     const dd=rollDice(r.nd); run(()=>S.db.doc("war/"+S.code).update({roll:Object.assign({},r,{dd,dAt:Date.now()})}));},
   forceDef:()=>autoDefend(),
+  zoom:()=>{S.zoom=!S.zoom; ls.set("war-zoom",S.zoom?"1":null); S.centerOn=S.sel?S.sel.from:-1; render();},
   autoDef:()=>{S.autoDef=!S.autoDef; ls.set("war-autodef",S.autoDef?"1":null); render();},
   endAttack:()=>{const g=clone(G()); if(g.pend||g.roll) return; g.step="mover"; g.battle=null; S.sel=null; run(()=>commit(g));},
   doFortify:()=>{const g=clone(G()); const sel=S.sel; if(!sel||sel.to==null||freeTroops(g,sel.from)<1) return;
@@ -358,7 +359,9 @@ setInterval(botTick,1100);
 
 /* ---------- rolagem da defesa ---------- */
 const DEF_WAIT=15000;
-S.autoDef=ls.get("war-autodef")==="1"; S.seen={}; S.resolving=null; S.defSent=null;
+S.autoDef=ls.get("war-autodef")==="1"; S.zoom=ls.get("war-zoom")==="1";
+const isPhone=()=>!!(window.matchMedia&&matchMedia("(max-width:700px)").matches);
+const badgeScale=()=>isPhone()&&!S.zoom?1.75:1; S.seen={}; S.resolving=null; S.defSent=null;
 const seenAt=k=>S.seen[k]||(S.seen[k]=Date.now());
 function rollRunner(g){const cur=g.P[g.turn];return cur.bot?isHost():cur.id===S.me;}
 function finishRoll(g2,isBot){
@@ -406,8 +409,9 @@ function mapSVG(){
     if(S.hlReg) cls.push(t.r===S.hlReg?"hl":"dim");
     return `<path d="${t.d}" class="${cls.join(" ")}" style="--c:${colorOfP(o)}" data-t="${i}" data-r="${t.r}"></path>`;}).join("");
   const regs=MAP.regions.map(r=>`<path d="${r.d}" class="war-reg"/>`).join("");
+  const BS=badgeScale();
   const badges=T.map((t,i)=>{const o=g.own[i], add=S.place[i]||0;
-    return `<g class="war-b" data-t="${i}" transform="translate(${t.x},${t.y})">
+    return `<g class="war-b" data-t="${i}" transform="translate(${t.x},${t.y})${BS!==1?` scale(${BS})`:""}">
       <path d="M-13,-15 H13 V2 C13,12 0,18 0,18 C0,18 -13,12 -13,2 Z" fill="${colorOfP(o)}" stroke="#2b1d10" stroke-width="2"/>
       <text y="4" class="war-n">${g.tr[i]+add}</text>
       ${add?`<text y="-20" class="war-add">+${add}</text>`:""}
@@ -415,7 +419,7 @@ function mapSVG(){
       <text y="31" class="war-name">${esc(t.n)}</text></g>`;}).join("");
   const arrow=sel&&sel.to!=null?`<line x1="${T[sel.from].x}" y1="${T[sel.from].y}" x2="${T[sel.to].x}" y2="${T[sel.to].y}" class="war-arrow ${g.step}" marker-end="url(#warHead)"/>`:"";
   const lastArrow=!arrow&&b?`<line x1="${T[b.from].x}" y1="${T[b.from].y}" x2="${T[b.to].x}" y2="${T[b.to].y}" class="war-arrow ataque" marker-end="url(#warHead)"/>`:"";
-  return `<svg viewBox="0 0 ${MAP.W} ${MAP.H}" class="war-map" role="img" aria-label="Mapa dos reinos">
+  return `<svg viewBox="0 0 ${MAP.W} ${MAP.H}" class="war-map${isPhone()?(S.zoom?" zoom":" fit"):""}" role="img" aria-label="Mapa dos reinos">
     <defs><filter id="warPaper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .35  0 0 0 0 .2  0 0 0 .18 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
       <pattern id="warWaves" width="60" height="22" patternUnits="userSpaceOnUse"><path d="M0,11 q7.5,-7 15,0 t15,0 t15,0 t15,0" fill="none" stroke="#5f8796" stroke-width="1.2" opacity=".55"/></pattern>
       <marker id="warHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b1d10"/></marker></defs>
@@ -598,7 +602,10 @@ function vGame(){
     const mine=me>=0?r.ids.filter(i=>g.own[i]===me).length:0;
     return `<button class="war-lg${S.hlReg===r.id?" on":""}" data-reg="${r.id}" aria-pressed="${S.hlReg===r.id}">${o>=0?crest(o):"🏳️"} <b>${esc(r.name)}</b> <small>${r.ids.length} territórios · bônus +${r.bonus} tropas${me>=0?` · seus: ${mine}/${r.ids.length}`:""}</small></button>`;}).join("")}</div>
     ${S.hlReg?regionList(S.hlReg):""}`;
-  return `${top}${end}<div class="war-grid"><div><div class="war-mapbox"><div class="war-scroll">${mapSVG()}</div><div class="war-tip" id="warTip" hidden></div></div><p class="war-hint">↔️ Arraste para ver o mapa inteiro</p>${legend}</div><aside>${controls()}${sidebar()}</aside></div>`;
+  const phone=isPhone();
+  const bar=phone?`<div class="war-mapbar">${btn("zoom",S.zoom?"🗺️ Ver mapa inteiro":"🔍 Ampliar mapa","small")}<span>${S.zoom?"Arraste para os lados para ver tudo":"Toque num território para ver o nome"}</span></div>`:"";
+  const leg=phone?`<details class="war-card war-legdet"><summary>🗺️ Regiões e bônus</summary>${legend}</details>`:legend;
+  return `${top}${end}<div class="war-grid"><div class="war-mapcol"><div class="war-mapbox"><div class="war-scroll">${mapSVG()}</div><div class="war-tip" id="warTip" hidden></div></div>${bar}</div><aside>${controls()}${sidebar()}</aside><div class="war-legcol">${leg}</div></div>`;
 }
 function view(){
   if(S.state==="loading") return `<div class="war-card"><p>Afiando as espadas…</p></div>`;
@@ -613,8 +620,8 @@ function view(){
 /* ---------- soldados marchando ---------- */
 const SVGNS="http://www.w3.org/2000/svg";
 const reduceMotion=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-function soldier(color,flip){
-  return `<g transform="scale(${flip?-1.75:1.75},1.75)"><g class="war-sold-in">
+function soldier(color,flip){ const k=1.75*badgeScale();
+  return `<g transform="scale(${flip?-k:k},${k})"><g class="war-sold-in">
     <line class="war-leg l1" x1="-1.5" y1="2" x2="-1.5" y2="10" stroke="#2b1d10" stroke-width="2.2" stroke-linecap="round"/>
     <line class="war-leg l2" x1="1.5" y1="2" x2="1.5" y2="10" stroke="#2b1d10" stroke-width="2.2" stroke-linecap="round"/>
     <rect x="-3.6" y="-7.5" width="7.2" height="10.5" rx="2.2" fill="${color}" stroke="#2b1d10" stroke-width="1"/>
@@ -637,7 +644,7 @@ function drawArmy(){
   grp.innerHTML=html; svg.appendChild(grp);
   if(!grp.animate) return;
   [...grp.querySelectorAll(".war-sold")].forEach((s,i)=>{
-    const off=(i-(n-1)/2)*19, back=(i%2)*13;
+    const off=(i-(n-1)/2)*19*badgeScale(), back=(i%2)*13*badgeScale();
     const sx=x1+nx*off-ux*back, sy=y1+ny*off-uy*back, ex=x1+dx*stop+nx*off-ux*back, ey=y1+dy*stop+ny*off-uy*back;
     const an=s.animate([{transform:`translate(${sx}px,${sy}px)`,opacity:0},{transform:`translate(${sx+dx*.06}px,${sy+dy*.06}px)`,opacity:1,offset:.12},
       {transform:`translate(${ex}px,${ey}px)`,opacity:1,offset:.82},{transform:`translate(${ex}px,${ey}px)`,opacity:0}],{duration:DUR,fill:"forwards"});
@@ -654,7 +661,13 @@ setInterval(()=>{root.querySelectorAll(".die.rolling").forEach(el=>{const s=S.dS
 function render(){
   const keep={}; root.querySelectorAll("input").forEach(i=>{if(i.id)keep[i.id]=i.value;});
   const openD=[...root.querySelectorAll("details[open] summary")].map(s=>s.textContent);
+  const sc0=root.querySelector(".war-scroll"), scroll=sc0?[sc0.scrollLeft,sc0.scrollTop]:null;
   root.innerHTML=view();
+  const sc=root.querySelector(".war-scroll");
+  if(sc){ if(S.centerOn!=null){ const m=sc.querySelector("svg"), i=S.centerOn; S.centerOn=null;
+      if(m&&m.classList.contains("zoom")){ const k=m.clientWidth/MAP.W, x=i>=0?T[i].x:MAP.W/2, y=i>=0?T[i].y:MAP.H/2;
+        sc.scrollLeft=x*k-sc.clientWidth/2; sc.scrollTop=y*k-sc.clientHeight/2; } }
+    else if(scroll){ sc.scrollLeft=scroll[0]; sc.scrollTop=scroll[1]; } }
   for(const id in keep){const el=document.getElementById(id);if(el)el.value=keep[id];}
   root.querySelectorAll("details summary").forEach(s=>{if(openD.includes(s.textContent))s.parentNode.open=true;});
   const a=G()&&G().anim; if(a&&a.at!==S.animAt){S.animAt=a.at;S.animT0=Math.abs(Date.now()-a.at)<10000?performance.now():null;}
@@ -750,14 +763,34 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 #war .war-top{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}
 #war .war-top button{margin-left:auto}
 #war .war-pill{background:#f3e6c4;border:2px solid #7a5c3a;border-radius:999px;padding:.2rem .7rem;font-family:"Cinzel",serif;font-weight:800;font-size:.88rem}
-#war .war-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1rem;align-items:start}
-@media (max-width:900px){#war .war-grid{grid-template-columns:1fr}}
+#war .war-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"map side" "leg side";grid-template-rows:auto 1fr;gap:1rem;align-items:start}
+#war .war-grid>aside{grid-row:1 / span 2}
+@media (max-width:900px){#war .war-grid{grid-template-columns:1fr;grid-template-areas:"map" "side" "leg";grid-template-rows:auto;gap:.8rem} #war .war-grid>aside{grid-row:auto}}
 #war .war-grid>*{min-width:0}
 #war .war-mapbox{background:#3d2a1a;border:3px solid #7a5c3a;border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #war .war-map{display:block;width:100%;height:auto;border-radius:8px;touch-action:manipulation}
 #war .war-scroll{overflow-x:auto;border-radius:8px;-webkit-overflow-scrolling:touch}
-#war .war-hint{display:none;color:#e9d8ae;font-size:.85rem;margin:.3rem 0 0;text-align:center}
-@media (max-width:700px){#war .war-map{width:780px;max-width:none} #war .war-hint{display:block}}
+#war .war-mapcol{grid-area:map} #war .war-grid>aside{grid-area:side} #war .war-legcol{grid-area:leg}
+#war .war-mapbar{display:flex;align-items:center;gap:.5rem;margin-top:.35rem;color:#e9d8ae;font-size:.8rem}
+#war .war-legdet summary{cursor:pointer;font-family:"Cinzel",serif;font-weight:800}
+#war .war-legdet .war-legend-h{color:#5a3b22}
+@media (max-width:700px){
+  #war .war-mapcol{position:sticky;top:0;z-index:6;background:#2a1c12;padding:.35rem 0 .4rem;box-shadow:0 10px 14px -8px rgba(0,0,0,.7)}
+  #war .war-mapbox{padding:3px;border-width:2px;border-radius:10px}
+  #war .war-scroll{max-height:54vh;overflow:auto;overscroll-behavior:contain}
+  #war .war-map.zoom{width:860px;max-width:none}
+  #war .war-map.fit .war-name{display:none}
+  #war .war-top{gap:.35rem;margin-bottom:.4rem}
+  #war .war-pill{font-size:.76rem;padding:.12rem .55rem}
+  #war .war-top button{padding:.25rem .6rem;font-size:.78rem}
+  #war .war-tip{max-width:min(290px,80vw);font-size:.82rem}
+  #war .war-legdet{margin-top:1rem;padding:.8rem 1rem}
+  body.war-on #tab-war.wrap{padding:.5rem .55rem 2rem} body.war-on #war{margin-top:0}
+  #war .war-grid{gap:.6rem} #war .war-grid>aside>*:last-child{margin-bottom:0}
+  body.war-on .tabs{flex-wrap:nowrap;overflow-x:auto;padding:.5rem .6rem 0;gap:.35rem;scrollbar-width:none}
+  body.war-on .tabs::-webkit-scrollbar{display:none}
+  body.war-on .tabs a{flex:none;white-space:nowrap;font-size:.8rem;padding:.3rem .7rem}
+}
 #war .war-legend-h{color:#e9d8ae;margin:.6rem 0 .3rem}
 #war .war-legend{display:flex;flex-wrap:wrap;gap:.4rem}
 #war button.war-lg{display:inline-flex;align-items:center;gap:.35rem;background:#f3e6c4;border:2px solid #7a5c3a;border-radius:8px;padding:.3rem .6rem;font-family:"IM Fell English",Georgia,serif;font-weight:400;font-size:.92rem;text-align:left}
@@ -854,5 +887,6 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 document.head.appendChild(st);
 function paint(){document.body.classList.toggle("war-on",location.hash==="#war");}
 window.addEventListener("hashchange",paint); paint();
+let warPh=isPhone(); window.addEventListener("resize",()=>{const p=isPhone(); if(p!==warPh){warPh=p; if(S.code&&G()) render();}});
 init();
 })();
