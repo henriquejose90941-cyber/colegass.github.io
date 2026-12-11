@@ -661,17 +661,62 @@ function view(){
 /* ---------- soldados marchando ---------- */
 const SVGNS="http://www.w3.org/2000/svg";
 const reduceMotion=()=>window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-function soldier(color,flip){ const k=1.75*badgeScale();
-  return `<g transform="scale(${flip?-k:k},${k})"><g class="war-sold-in">
-    <line class="war-leg l1" x1="-1.5" y1="2" x2="-1.5" y2="10" stroke="#2b1d10" stroke-width="2.2" stroke-linecap="round"/>
-    <line class="war-leg l2" x1="1.5" y1="2" x2="1.5" y2="10" stroke="#2b1d10" stroke-width="2.2" stroke-linecap="round"/>
-    <rect x="-3.6" y="-7.5" width="7.2" height="10.5" rx="2.2" fill="${color}" stroke="#2b1d10" stroke-width="1"/>
-    <line x1="6" y1="-19" x2="6" y2="9" stroke="#5a3b22" stroke-width="1.6"/><path d="M6,-23 l-2.4,5 h4.8z" fill="#cfd4d8" stroke="#2b1d10" stroke-width=".6"/>
-    <circle cy="-11" r="3.6" fill="#f1d3b0" stroke="#2b1d10" stroke-width=".8"/>
-    <path d="M-3.9,-11.4 a3.9,3.9 0 0 1 7.8,0 z" fill="#9aa3ab" stroke="#2b1d10" stroke-width=".7"/>
-    <path d="M-8.5,-5.5 h5.6 v5.2 c0,3.4 -2.8,5 -2.8,5 c0,0 -2.8,-1.6 -2.8,-5 z" fill="${color}" stroke="#2b1d10" stroke-width="1"/>
-  </g></g>`;
-}
+/* exército medieval: cavaleiro à frente, infantes com espada e escudo, porta-estandarte e lanceiro */
+const INK="#2b1d10", MAIL="#9aa3ab", STEEL="#cfd4d8", SKIN="#f1d3b0", WOOD="#6b4a2f", HOSE="#4a3426";
+function legsFoot(){return `<line class="war-leg l1" x1="-1.8" y1="-1" x2="-1.8" y2="8" stroke="${HOSE}" stroke-width="2.6" stroke-linecap="round"/>
+ <line class="war-leg l2" x1="1.8" y1="-1" x2="1.8" y2="8" stroke="${HOSE}" stroke-width="2.6" stroke-linecap="round"/>`;}
+function bodyFoot(c){return `
+ <path d="M-4.2,-12 L4.2,-12 L5.6,0.5 L-5.6,0.5Z" fill="${MAIL}" stroke="${INK}" stroke-width=".8"/>
+ <path d="M-3.6,-11.5 L3.6,-11.5 L4.6,1 L-4.6,1Z" fill="${c}" stroke="${INK}" stroke-width=".8"/>
+ <line x1="-4.3" y1="-4.5" x2="4.3" y2="-4.5" stroke="${INK}" stroke-width="1.1"/>
+ <circle cy="-15.6" r="3.4" fill="${SKIN}" stroke="${INK}" stroke-width=".7"/>
+ <path d="M-3.8,-16.6 Q-3.5,-22.4 0,-23.6 Q3.5,-22.4 3.8,-16.6Z" fill="${MAIL}" stroke="${INK}" stroke-width=".7"/>
+ <line x1="2.9" y1="-16.8" x2="2.9" y2="-14" stroke="${MAIL}" stroke-width="1.3" stroke-linecap="round"/><circle cx="1.6" cy="-15.4" r=".45" fill="${INK}"/>`;}
+function kite(c,x,y,s){s=s||1;return `<g transform="translate(${x},${y}) scale(${s})"><path d="M-3.4,-5 Q0,-6.6 3.4,-5 L3.4,0 Q3,4.5 0,8 Q-3,4.5 -3.4,0Z" fill="${c}" stroke="${INK}" stroke-width=".8"/>
+ <path d="M0,-5.6 V7 M-3.2,-1 H3.2" stroke="#f3e6c4" stroke-width=".9" opacity=".85"/></g>`;}
+function swordsman(c){return `${legsFoot()}
+ <g class="war-swing"><path d="M-3.6,-11 L-7.6,-29.5 L-5.6,-29.2 L-2.2,-11.2Z" fill="${STEEL}" stroke="${INK}" stroke-width=".6"/>
+  <line x1="-5.6" y1="-11.2" x2="-1.4" y2="-12" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="-2.8" cy="-7.6" r="1" fill="#c9a227"/></g>
+ ${bodyFoot(c)}${kite(c,5.2,-6,1)}`;}
+function spearman(c){return `${legsFoot()}
+ <line x1="-1" y1="6" x2="8" y2="-30" stroke="${WOOD}" stroke-width="1.5"/><path d="M8,-30 l.6,-5 l1.6,4.6z" fill="${STEEL}" stroke="${INK}" stroke-width=".5"/>
+ ${bodyFoot(c)}<g transform="translate(5,-6)"><circle r="4.6" fill="${c}" stroke="${INK}" stroke-width=".8"/><circle r="1.3" fill="#c9a227" stroke="${INK}" stroke-width=".4"/></g>`;}
+function bannerman(c,emb){return `${legsFoot()}
+ <line x1="-4.5" y1="6" x2="-4.5" y2="-40" stroke="${WOOD}" stroke-width="1.5"/><circle cx="-4.5" cy="-40.8" r="1.2" fill="#c9a227"/>
+ <g class="war-flag"><path d="M-4,-39 H13 L9.5,-33.5 L13,-28 H-4Z" fill="${c}" stroke="${INK}" stroke-width=".8"/>
+  <text x="4" y="-31" font-size="7" text-anchor="middle">${emb}</text></g>
+ ${bodyFoot(c)}`;}
+function knight(c,emb){return `
+ <g class="war-horse">
+ <path d="M-14,-17 Q-19,-12 -17.5,-4" fill="none" stroke="#3b2717" stroke-width="2.4" stroke-linecap="round"/>
+ <line class="war-hleg h1" x1="-9" y1="-10" x2="-10" y2="8" stroke="#5a3b22" stroke-width="2.6" stroke-linecap="round"/>
+ <line class="war-hleg h2" x1="-6" y1="-10" x2="-5" y2="8" stroke="#5a3b22" stroke-width="2.6" stroke-linecap="round"/>
+ <line class="war-hleg h2" x1="7" y1="-10" x2="6" y2="8" stroke="#5a3b22" stroke-width="2.6" stroke-linecap="round"/>
+ <line class="war-hleg h1" x1="10" y1="-10" x2="11" y2="8" stroke="#5a3b22" stroke-width="2.6" stroke-linecap="round"/>
+ <ellipse cx="-1" cy="-14" rx="14" ry="6.6" fill="#7a5233" stroke="${INK}" stroke-width=".9"/>
+ <path d="M6,-18 C9,-23 11.5,-27.5 14.5,-30.5 L19,-28.5 C17,-24.5 15.5,-19 13,-11.5Z" fill="#7a5233" stroke="${INK}" stroke-width=".9"/>
+ <path d="M13.5,-31.5 C16.5,-33.6 19.6,-32 24.6,-25.6 C25.8,-23.6 24,-21.6 21.8,-22.4 L15.6,-25.8Z" fill="#7a5233" stroke="${INK}" stroke-width=".9"/>
+ <path d="M14.8,-31.6 l.8,-3.8 l1.8,3.2z" fill="#7a5233" stroke="${INK}" stroke-width=".6"/>
+ <path d="M7,-20.5 C9.5,-25 12,-28.6 14.6,-31.2" fill="none" stroke="#3b2717" stroke-width="2.4" stroke-linecap="round"/>
+ <circle cx="18.6" cy="-28.4" r=".85" fill="${INK}"/><path d="M15.5,-25.8 L22,-23.8" stroke="${INK}" stroke-width=".6"/>
+ <path d="M-13,-17 Q-1,-23 11,-17 L11,-9 Q8.5,-6 6,-9 Q3.5,-6 1,-9 Q-1.5,-6 -4,-9 Q-6.5,-6 -9,-9 Q-11.5,-6 -13.5,-9Z" fill="${c}" stroke="${INK}" stroke-width=".8"/>
+ <path d="M-8,-17 L6,-17" stroke="#c9a227" stroke-width="1"/></g>
+ <g class="war-rider">
+ <line x1="-1" y1="-17" x2="2.5" y2="-9" stroke="${MAIL}" stroke-width="2.4" stroke-linecap="round"/>
+ <path d="M-4.6,-31 L3.6,-31 L4.6,-18 L-5.4,-18Z" fill="${MAIL}" stroke="${INK}" stroke-width=".8"/>
+ <path d="M-4,-30.5 L3,-30.5 L4,-18.5 L-4.8,-18.5Z" fill="${c}" stroke="${INK}" stroke-width=".8"/>
+ <path d="M-3.8,-31 L-3.8,-38.5 Q-0.2,-40.4 3.4,-38.5 L3.4,-31Z" fill="${STEEL}" stroke="${INK}" stroke-width=".8"/>
+ <line x1="-0.2" y1="-35.5" x2="3.4" y2="-35.5" stroke="${INK}" stroke-width="1"/>
+ <path d="M-0.2,-40 q1.8,-4 5,-4.2" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>
+ <line x1="-8" y1="-24" x2="34" y2="-30" stroke="${WOOD}" stroke-width="1.8" stroke-linecap="round"/>
+ <path d="M34,-30 l4.5,-.9 l-4.3,2.1z" fill="${STEEL}" stroke="${INK}" stroke-width=".5"/>
+ <path class="war-flag" d="M30,-29.5 L22,-28.4 L23.8,-26 L21.5,-23.6 L30,-25Z" fill="${c}" stroke="${INK}" stroke-width=".6"/>
+ ${kite(c,3.2,-24,1.05)}</g>`;}
+const UNITS=[knight,swordsman,bannerman,swordsman,spearman];
+const FORM=[[0,-22],[-1,14],[1,14],[-1,38],[1,38]], DRAW=[3,4,1,2,0];
+function unitSVG(i,color,emb,flip){ const k=(i===0?1.3:1.75)*badgeScale();
+  return `<g transform="scale(${flip?-k:k},${k})"><g class="war-sold-in">${UNITS[i](color,emb)}</g></g>`;}
 function drawArmy(){
   const g=G(), a=g&&g.anim, svg=root.querySelector("svg.war-map");
   if(!a||!svg||S.animT0==null||reduceMotion()) return;
@@ -679,13 +724,14 @@ function drawArmy(){
   const x1=T[a.from].x,y1=T[a.from].y,x2=T[a.to].x,y2=T[a.to].y,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
   const n=Math.max(1,Math.min(5,a.n||1)), stop=a.k==="atk"?.7:.95, color=colorOfP(a.p);
   const grp=document.createElementNS(SVGNS,"g"); grp.setAttribute("class","war-army");
-  let html=""; for(let i=0;i<n;i++) html+=`<g class="war-sold">${soldier(color,dx<0)}</g>`;
-  if(a.k==="atk") html+=`<text class="war-boom" x="0" y="0">💥</text>`;
+  const emb=g.P[a.p]?HOUSES[g.P[a.p].h].e:"";
+  let html=""; DRAW.filter(i=>i<n).forEach(i=>{html+=`<g class="war-sold" data-u="${i}">${unitSVG(i,color,emb,dx<0)}</g>`;});
+  if(a.k==="atk") html+=`<text class="war-boom" x="0" y="0">⚔️</text>`;
   if(n<(a.n||1)) html+=`<text class="war-more" x="0" y="0">×${a.n}</text>`;
   grp.innerHTML=html; svg.appendChild(grp);
   if(!grp.animate) return;
-  [...grp.querySelectorAll(".war-sold")].forEach((s,i)=>{
-    const off=(i-(n-1)/2)*19*badgeScale(), back=(i%2)*13*badgeScale();
+  [...grp.querySelectorAll(".war-sold")].forEach(s=>{ const i=+s.dataset.u;
+    const off=FORM[i][0]*22*badgeScale(), back=FORM[i][1]*badgeScale();
     const sx=x1+nx*off-ux*back, sy=y1+ny*off-uy*back, ex=x1+dx*stop+nx*off-ux*back, ey=y1+dy*stop+ny*off-uy*back;
     const an=s.animate([{transform:`translate(${sx}px,${sy}px)`,opacity:0},{transform:`translate(${sx+dx*.06}px,${sy+dy*.06}px)`,opacity:1,offset:.12},
       {transform:`translate(${ex}px,${ey}px)`,opacity:1,offset:.82},{transform:`translate(${ex}px,${ey}px)`,opacity:0}],{duration:DUR,fill:"forwards"});
@@ -923,6 +969,14 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 #war .war-leg{transform-box:fill-box;transform-origin:50% 0}
 #war .war-leg.l1{animation:warStep .32s ease-in-out infinite alternate}
 #war .war-leg.l2{animation:warStep .32s ease-in-out infinite alternate-reverse}
+#war .war-hleg{transform-box:fill-box;transform-origin:50% 0}
+#war .war-hleg.h1{animation:warGal .26s ease-in-out infinite alternate}
+#war .war-hleg.h2{animation:warGal .26s ease-in-out infinite alternate-reverse}
+#war .war-flag{transform-box:fill-box;transform-origin:0 50%;animation:warFlag .45s ease-in-out infinite alternate}
+#war .war-swing{transform-box:fill-box;transform-origin:80% 100%;animation:warSwing .32s ease-in-out infinite alternate}
+@keyframes warGal{from{transform:rotate(-26deg)}to{transform:rotate(22deg)}}
+@keyframes warFlag{from{transform:skewY(-5deg) scaleX(.94)}to{transform:skewY(4deg) scaleX(1)}}
+@keyframes warSwing{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
 @keyframes warStep{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
 @keyframes warBob{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
 #war .war-boom{font-size:34px;text-anchor:middle;dominant-baseline:middle}
