@@ -448,14 +448,22 @@ function mapSVG(){
       ${g.step==="mover"&&g.movedIn&&g.movedIn[i]?`<text x="17" y="-10" class="war-lock">🐎${g.movedIn[i]}</text>`:""}
       <text y="31" class="war-name">${esc(t.n)}</text></g>`;}).join("");
   const arrow=sel&&sel.to!=null?`<line x1="${T[sel.from].x}" y1="${T[sel.from].y}" x2="${T[sel.to].x}" y2="${T[sel.to].y}" class="war-arrow ${g.step}" marker-end="url(#warHead)"/>`:"";
-  const lastArrow=!arrow&&b?`<line x1="${T[b.from].x}" y1="${T[b.from].y}" x2="${T[b.to].x}" y2="${T[b.to].y}" class="war-arrow ataque" marker-end="url(#warHead)"/>`:"";
+  /* ataque em andamento: espadas no atacante, escudo no defendido */
+  const R=g.roll&&g.phase==="jogo"?g.roll:null, meDef=R&&g.P[R.d]&&g.P[R.d].id===S.me&&!R.dd;
+  const rollArrow=R?`<line x1="${T[R.from].x}" y1="${T[R.from].y}" x2="${T[R.to].x}" y2="${T[R.to].y}" class="war-arrow ataque war-live" marker-end="url(#warHead)"/>`:"";
+  const BSm=badgeScale();
+  const mark=(i,cls,em,lab)=>{ const up=T[i].y-(lab?70:52)*BSm>0, y=up?T[i].y-34*BSm:T[i].y+38*BSm;
+    return `<g class="war-mark ${cls}" transform="translate(${T[i].x},${y}) scale(${BSm})" aria-hidden="true">
+      <circle r="15" class="war-mark-bg"/><text y="1" class="war-mark-e">${em}</text>${lab?`<text y="${up?-19:27}" class="war-mark-l">${lab}</text>`:""}</g>`; };
+  const marks=R?mark(R.from,"atk","⚔️",meDef?"ATAQUE":"")+mark(R.to,"def"+(meDef?" me":""),"🛡️",meDef?"SEU":""):"";
+  const lastArrow=!arrow&&!R&&b?`<line x1="${T[b.from].x}" y1="${T[b.from].y}" x2="${T[b.to].x}" y2="${T[b.to].y}" class="war-arrow ataque" marker-end="url(#warHead)"/>`:"";
   return `<svg viewBox="0 0 ${MAP.W} ${MAP.H}" class="war-map${isPhone()?(S.zoom?" zoom":" fit"):""}" role="img" aria-label="Mapa dos reinos">
     <defs><filter id="warPaper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .35  0 0 0 0 .2  0 0 0 .18 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="multiply"/></filter>
       <pattern id="warWaves" width="60" height="22" patternUnits="userSpaceOnUse"><path d="M0,11 q7.5,-7 15,0 t15,0 t15,0 t15,0" fill="none" stroke="#5f8796" stroke-width="1.2" opacity=".55"/></pattern>
       <marker id="warHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b1d10"/></marker></defs>
     <rect width="${MAP.W}" height="${MAP.H}" fill="#a9c4c6"/><rect width="${MAP.W}" height="${MAP.H}" fill="url(#warWaves)"/>
     ${sea}<path d="${MAP.land}" fill="#e9d8ae" filter="url(#warPaper)"/>
-    ${terr}${regs}${arrow}${lastArrow}${badges}
+    ${terr}${regs}${arrow}${rollArrow}${lastArrow}${badges}${marks}
     <g transform="translate(70,610)" class="war-rose" aria-hidden="true"><circle r="26" fill="none" stroke="#2b1d10" stroke-width="1.5"/><path d="M0,-30 L6,0 L0,30 L-6,0Z" fill="#2b1d10"/><path d="M-30,0 L0,6 L30,0 L0,-6Z" fill="#7a5c3a"/><text y="-34" text-anchor="middle" class="war-rose-n">N</text></g>
   </svg>`;
 }
@@ -968,31 +976,52 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 @keyframes warUnder{0%,100%{fill-opacity:1}50%{fill-opacity:.45}}
 #war .war-top .war-bell{padding:.15rem .5rem;font-size:1rem;line-height:1;margin-left:auto}
 #war .war-top .war-bell+button{margin-left:0}
-#warAlert{position:fixed;top:.6rem;left:50%;transform:translateX(-50%);z-index:9999;width:min(440px,calc(100vw - 1.2rem));
+#warAlert{--tx:0;position:fixed;bottom:1rem;right:1rem;transform:translateX(var(--tx));z-index:9999;width:min(420px,calc(100vw - 1.2rem));
   background:#fbf4e0;color:#2b1d10;border:3px solid #7a5c3a;border-radius:14px;padding:.7rem .9rem .6rem;box-shadow:0 12px 34px rgba(0,0,0,.55);
   font-family:"IM Fell English",Georgia,serif;font-size:.95rem;line-height:1.35}
 #warAlert[hidden]{display:none}
-#warAlert.wa-atk{border-color:#b3261e;background:linear-gradient(#fff1e8,#fbe3d6);animation:waIn .35s ease-out,waShake .5s .35s ease-in-out 2,waGlow 1.2s .9s ease-in-out infinite}
-#warAlert.wa-lost{border-color:#6d1a14;animation:waIn .3s ease-out}
-#warAlert.wa-held{border-color:#2e7d32;animation:waIn .3s ease-out}
-#warAlert.wa-res{animation:waIn .3s ease-out}
+#warAlert.wa-atk{border-color:#b3261e;background:linear-gradient(#fff1e8,#fbe3d6);animation:waUp .35s ease-out,waShake .5s .35s ease-in-out 2,waGlow 1.2s .9s ease-in-out infinite}
+#warAlert.wa-lost{border-color:#6d1a14;animation:waUp .3s ease-out}
+#warAlert.wa-held{border-color:#2e7d32;animation:waUp .3s ease-out}
+#warAlert.wa-res{animation:waUp .3s ease-out}
 #warAlert .wa-head{font-family:"Cinzel",Georgia,serif;font-weight:800;font-size:1.1rem;margin-bottom:.2rem}
 #warAlert.wa-atk .wa-head{color:#9b1c12}
 #warAlert p{margin:.25rem 0}
+#warAlert .wa-route{display:flex;align-items:center;gap:.45rem;margin:.35rem 0;flex-wrap:wrap}
+#warAlert .wa-route>span:not(.wa-arrow){display:flex;flex-direction:column;padding:.3rem .55rem;border-radius:9px;border:2px solid #9b1c12;background:#ffe2d6;line-height:1.15}
+#warAlert .wa-route>span.wa-to{border-color:#1f4e9c;background:#e3ecff}
+#warAlert .wa-route small{font-size:.78rem;color:#5a3b22}
+#warAlert .wa-arrow{font-size:1.3rem;font-weight:800;color:#9b1c12}
+#warAlert .wa-route.sm{font-size:.88rem;margin:.2rem 0}
+#warAlert .wa-route.sm>span:not(.wa-arrow){padding:.1rem .45rem}
+#warAlert .wa-route.sm>span:not(.wa-arrow):last-child{border-color:#1f4e9c;background:#e3ecff}
 #warAlert .wa-note{font-size:.85rem;color:#5a3b22}
 #warAlert .wa-acts,#warAlert .wa-foot{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem}
 #warAlert .wa-foot{justify-content:space-between}
 #warAlert button{font:inherit;font-weight:700;cursor:pointer;border:2px solid #7a5c3a;border-radius:9px;background:#fff8e6;color:#2b1d10;padding:.35rem .7rem}
 #warAlert button.wa-main{background:#9b1c12;border-color:#6d1a14;color:#fff}
 #warAlert button:focus-visible{outline:3px solid #d4af37;outline-offset:2px}
-@keyframes waIn{from{transform:translate(-50%,-120%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
-@keyframes waShake{0%,100%{transform:translate(-50%,0)}20%{transform:translate(calc(-50% - 8px),0)}40%{transform:translate(calc(-50% + 8px),0)}60%{transform:translate(calc(-50% - 5px),0)}80%{transform:translate(calc(-50% + 5px),0)}}
+@keyframes waIn{from{transform:translate(var(--tx),-120%);opacity:0}to{transform:translate(var(--tx),0);opacity:1}}
+@keyframes waShake{0%,100%{transform:translate(var(--tx),0)}20%{transform:translate(calc(var(--tx) - 8px),0)}40%{transform:translate(calc(var(--tx) + 8px),0)}60%{transform:translate(calc(var(--tx) - 5px),0)}80%{transform:translate(calc(var(--tx) + 5px),0)}}
 @keyframes waGlow{0%,100%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 0 rgba(179,38,30,.0)}50%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 6px rgba(179,38,30,.45)}}
-@media (max-width:700px){#warAlert{top:auto;bottom:max(.6rem,env(safe-area-inset-bottom));font-size:.9rem;padding:.6rem .75rem .5rem}
+@media (max-width:700px){#warAlert{--tx:-50%;right:auto;left:50%;bottom:max(.6rem,env(safe-area-inset-bottom));font-size:.9rem;padding:.6rem .75rem .5rem}
   #warAlert.wa-atk{animation:waUp .35s ease-out,waShake .5s .35s ease-in-out 2,waGlow 1.2s .9s ease-in-out infinite}
   #warAlert.wa-lost,#warAlert.wa-held,#warAlert.wa-res{animation:waUp .3s ease-out}}
-@keyframes waUp{from{transform:translate(-50%,120%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes waUp{from{transform:translate(var(--tx),120%);opacity:0}to{transform:translate(var(--tx),0);opacity:1}}
 @media (prefers-reduced-motion: reduce){#warAlert{animation:none!important}}
+#war .war-mark{pointer-events:none}
+#war .war-mark-bg{fill:#fbf4e0;stroke:#2b1d10;stroke-width:2}
+#war .war-mark.atk .war-mark-bg{fill:#ffe2d6;stroke:#9b1c12}
+#war .war-mark.def .war-mark-bg{fill:#e3ecff;stroke:#1f4e9c}
+#war .war-mark-e{font-size:17px;text-anchor:middle;dominant-baseline:middle}
+#war .war-mark-l{font-family:"Cinzel",serif;font-weight:800;font-size:9px;text-anchor:middle;fill:#9b1c12;paint-order:stroke;stroke:#fbf4e0;stroke-width:3px}
+#war .war-mark.def .war-mark-l{fill:#1f4e9c}
+#war .war-mark.atk{animation:warMarkA .6s ease-in-out infinite alternate}
+#war .war-mark.def.me .war-mark-bg{animation:warMarkD 1s ease-in-out infinite;stroke-width:3}
+@keyframes warMarkA{from{opacity:.75}to{opacity:1}}
+@keyframes warMarkD{0%,100%{fill:#e3ecff}50%{fill:#ffb3a6}}
+#war .war-arrow.war-live{stroke-dasharray:10 7;animation:warDash .6s linear infinite}
+@keyframes warDash{to{stroke-dashoffset:-17}}
 #war .war-lock{font-size:11px;font-family:"Cinzel",serif;font-weight:800;fill:#2b1d10;paint-order:stroke;stroke:#f3e6c4;stroke-width:3px}
 #war .war-chk{display:flex;gap:.4rem;align-items:center;font-size:.88rem;margin-top:.5rem;cursor:pointer}
 #war .war-army{pointer-events:none}
@@ -1066,7 +1095,8 @@ function showAlert(cls,html,ms){ const el=alertBox(); clearTimeout(ALERT.hideT);
 function attackAlert(){ const g=G(), r=g&&g.roll; if(!r) return;
   const fl=fleeTargets(g,r), mine=g.tr[r.to], auto=S.autoDef, botAtk=g.P[r.a]&&g.P[r.a].bot;
   const head=`<div class="wa-head">⚔️ Você está sendo atacado!</div>
-    <p><b>${esc(pName(g,r.a))}</b> ataca <b>${esc(T[r.to].n)}</b> (${mine} tropa${mine>1?"s":""} sua${mine>1?"s":""}) com ${r.ad.length} dado(s).</p>`;
+    <div class="wa-route"><span class="wa-from">⚔️ <b>${esc(T[r.from].n)}</b><small>${g.tr[r.from]} tropas</small></span><span class="wa-arrow">➜</span><span class="wa-to">🛡️ <b>${esc(T[r.to].n)}</b><small>${mine} tropa${mine>1?"s":""} sua${mine>1?"s":""}</small></span></div>
+    <p><b>${esc(pName(g,r.a))}</b> ataca com ${r.ad.length} dado(s).</p>`;
   const acts=r.flee!=null?`<p>🏃 Fugindo para ${esc(T[r.flee].n)}…</p>`:r.dd?`<p>🎲 Dados na mesa…</p>`:auto?`<p class="wa-note">🎲 Sua defesa será rolada automaticamente.</p>`
     :`<div class="wa-acts"><button data-al="def" class="wa-main">🎲 Defender</button>${fl.map(u=>`<button data-al="flee" data-v="${u}">🏃 Fugir p/ ${esc(T[u].n)}</button>`).join("")}</div>
       <p class="wa-note" data-cd="${r.at}" data-bot="${botAtk?1:0}"></p>`;
@@ -1079,8 +1109,8 @@ function checkAlerts(){
   const r=g.roll;
   if(r&&r.d===me&&r.a!==me){
     if(!ALERT.done[r.at]){ ALERT.done[r.at]=1; horn("atk"); buzz([200,80,200,80,400]);
-      flashTitle(true,"⚔️ ATAQUE! "+T[r.to].n);
-      notify("⚔️ Você está sendo atacado!",pName(g,r.a)+" ataca "+T[r.to].n+". Abra o jogo para defender."); }
+      flashTitle(true,"⚔️ "+T[r.from].n+" ➜ 🛡️ "+T[r.to].n);
+      notify("⚔️ Você está sendo atacado!",pName(g,r.a)+": "+T[r.from].n+" ➜ "+T[r.to].n+". Abra o jogo para defender."); }
     attackAlert(); return;
   }
   if(ALERT.el&&ALERT.el.className==="wa-atk") hideAlert();
@@ -1094,6 +1124,7 @@ function checkAlerts(){
       notify("💔 Você perdeu "+T[b.to].n,pName(g,b.a)+" conquistou o território."); }
     else { cls="wa-held"; horn("win"); buzz(120);
       html=`<div class="wa-head">🛡️ ${esc(T[b.to].n)} resistiu!</div><p>Você perdeu ${b.dl} tropa(s); ${esc(pName(g,b.a))} perdeu ${b.al}.</p>`; }
+    html=html.replace('</div>',`</div><div class="wa-route sm"><span>⚔️ ${esc(T[b.from].n)}</span><span class="wa-arrow">➜</span><span>🛡️ ${esc(T[b.to].n)}</span></div>`);
     showAlert(cls,`${html}<div class="wa-foot"><button data-al="map">📍 Ver no mapa</button><button data-al="close" aria-label="Fechar">✕</button></div>`,6500);
   }
 }
