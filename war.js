@@ -93,7 +93,7 @@ function subscribe(code){
   const fail=e=>{S.msg="A conexão com a sala caiu ("+(e&&e.code||"erro")+"). Saia e entre de novo.";render();};
   S.subs.push(db.doc(base).onSnapshot(s=>{const prevTurn=G()&&G().turn+"|"+G().step;S.game=s.exists?s.data():null;S.loaded.game=true;useMap(S.game&&S.game.map);
     if(G()&&prevTurn!==G().turn+"|"+G().step){S.sel=null;S.place={};}
-    watchPrivate();render();},fail));
+    watchPrivate();render();checkAlerts();},fail));
   S.subs.push(db.collection(base+"/pacts").onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.pacts=o;pactNews();render();},()=>{}));
   S.subs.push(db.collection(base+"/players").onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.players=o;S.loaded.players=true;render();},fail));
   render();
@@ -106,7 +106,7 @@ function watchPrivate(){
   S.privSubs.push(S.db.doc("war/"+S.code+"/miss/m"+M()+"_"+S.me).onSnapshot(s=>{S.mission=s.exists?s.data():null;render();},()=>{}));
   if(isHost()) S.privSubs.push(S.db.doc("war/"+S.code+"/hs/m"+M()).onSnapshot(s=>{S.hs=s.exists?s.data():null;render();},()=>{}));
 }
-function leaveLocal(){unsub();S.code=null;S.game=null;ls.set("war-sala",null);render();}
+function leaveLocal(){ hideAlert(); flashTitle(false);unsub();S.code=null;S.game=null;ls.set("war-sala",null);render();}
 
 /* ---------- diplomacia: alianças ---------- */
 S.pacts={}; S.dipOpen=null; S.dipVs=-1; S.pactSeen={};
@@ -300,6 +300,7 @@ const A={
     const dd=rollDice(r.nd); run(()=>S.db.doc("war/"+S.code).update({roll:Object.assign({},r,{dd,dAt:Date.now()})}));},
   forceDef:()=>autoDefend(),
   zoom:()=>{S.zoom=!S.zoom; ls.set("war-zoom",S.zoom?"1":null); S.centerOn=S.sel?S.sel.from:-1; render();},
+  alertCfg:()=>alertToggle(),
   autoDef:()=>{S.autoDef=!S.autoDef; ls.set("war-autodef",S.autoDef?"1":null); render();},
   endAttack:()=>{const g=clone(G()); if(g.pend||g.roll) return; g.step="mover"; g.battle=null; S.sel=null; run(()=>commit(g));},
   doFortify:()=>{const g=clone(G()); const sel=S.sel; if(!sel||sel.to==null||freeTroops(g,sel.from)<1) return;
@@ -435,6 +436,7 @@ function mapSVG(){
     const o=g.own[i], cls=["war-t"]; if(sel&&sel.from===i) cls.push("sel"); if(sel&&sel.to===i) cls.push("tgt");
     if(targets.has(i)) cls.push("can"); if(sources.has(i)) cls.push("src"); if(b&&(b.from===i||b.to===i)) cls.push("fight");
     if(S.hlReg) cls.push(t.r===S.hlReg?"hl":"dim");
+    if(g.roll&&g.roll.to===i&&g.P[g.roll.d]&&g.P[g.roll.d].id===S.me&&!g.roll.dd) cls.push("under");
     return `<path d="${t.d}" class="${cls.join(" ")}" style="--c:${colorOfP(o)}" data-t="${i}" data-r="${t.r}"></path>`;}).join("");
   const regs=MAP.regions.map(r=>`<path d="${r.d}" class="war-reg"/>`).join("");
   const BS=badgeScale();
@@ -630,7 +632,7 @@ function vLobby(){
 }
 function vGame(){
   const g=G();
-  const top=`<div class="war-top"><span class="war-pill">Sala <b>${esc(S.code)}</b></span><span class="war-pill">Vez: ${crest(g.turn)} ${esc(g.P[g.turn].name)}</span>${btn("leave","Sair da sala","small")}</div>`;
+  const top=`<div class="war-top"><span class="war-pill">Sala <b>${esc(S.code)}</b></span><span class="war-pill">Vez: ${crest(g.turn)} ${esc(g.P[g.turn].name)}</span><button class="small war-bell" data-act="alertCfg" title="Alertas de ataque" aria-label="Alertas de ataque: ${ALERT.on?"ligados":"desligados"}">${ALERT.on?"🔔":"🔕"}</button>${btn("leave",isPhone()?"🚪 Sair":"Sair da sala","small")}</div>`;
   let end="";
   if(g.phase==="fim"){ const w=g.winner;
     end=`<div class="war-card war-end"><div class="war-logo" aria-hidden="true">👑</div><h2>${w===myIdx()?"Vitória! O trono é seu!":"Vitória de "+esc(g.P[w].name)+"!"}</h2>
@@ -878,7 +880,7 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
   #war .war-scroll{max-height:54vh;overflow:auto;overscroll-behavior:contain}
   #war .war-map.zoom{width:860px;max-width:none}
   #war .war-map.fit .war-name{display:none}
-  #war .war-top{gap:.35rem;margin-bottom:.4rem}
+  #war .war-top{gap:.35rem;margin-bottom:.4rem;flex-wrap:nowrap} #war .war-top .war-pill{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #war .war-pill{font-size:.76rem;padding:.12rem .55rem}
   #war .war-top button{padding:.25rem .6rem;font-size:.78rem}
   #war .war-tip{max-width:min(290px,80vw);font-size:.82rem}
@@ -962,6 +964,35 @@ body.war-on .tabs a[aria-current="page"]{background:#d4af37;color:#2b1d10;border
 #war .war-diphint{margin-top:-.2rem}
 #war .war-flee{margin-top:.6rem;padding-top:.5rem;border-top:1px dashed #7a5c3a}
 #war .war-flee .war-row{flex-wrap:wrap;gap:.4rem}
+#war path.war-t.under{animation:warUnder 1s ease-in-out infinite;stroke:#ff2a1a;stroke-width:4}
+@keyframes warUnder{0%,100%{fill-opacity:1}50%{fill-opacity:.45}}
+#war .war-top .war-bell{padding:.15rem .5rem;font-size:1rem;line-height:1;margin-left:auto}
+#war .war-top .war-bell+button{margin-left:0}
+#warAlert{position:fixed;top:.6rem;left:50%;transform:translateX(-50%);z-index:9999;width:min(440px,calc(100vw - 1.2rem));
+  background:#fbf4e0;color:#2b1d10;border:3px solid #7a5c3a;border-radius:14px;padding:.7rem .9rem .6rem;box-shadow:0 12px 34px rgba(0,0,0,.55);
+  font-family:"IM Fell English",Georgia,serif;font-size:.95rem;line-height:1.35}
+#warAlert[hidden]{display:none}
+#warAlert.wa-atk{border-color:#b3261e;background:linear-gradient(#fff1e8,#fbe3d6);animation:waIn .35s ease-out,waShake .5s .35s ease-in-out 2,waGlow 1.2s .9s ease-in-out infinite}
+#warAlert.wa-lost{border-color:#6d1a14;animation:waIn .3s ease-out}
+#warAlert.wa-held{border-color:#2e7d32;animation:waIn .3s ease-out}
+#warAlert.wa-res{animation:waIn .3s ease-out}
+#warAlert .wa-head{font-family:"Cinzel",Georgia,serif;font-weight:800;font-size:1.1rem;margin-bottom:.2rem}
+#warAlert.wa-atk .wa-head{color:#9b1c12}
+#warAlert p{margin:.25rem 0}
+#warAlert .wa-note{font-size:.85rem;color:#5a3b22}
+#warAlert .wa-acts,#warAlert .wa-foot{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem}
+#warAlert .wa-foot{justify-content:space-between}
+#warAlert button{font:inherit;font-weight:700;cursor:pointer;border:2px solid #7a5c3a;border-radius:9px;background:#fff8e6;color:#2b1d10;padding:.35rem .7rem}
+#warAlert button.wa-main{background:#9b1c12;border-color:#6d1a14;color:#fff}
+#warAlert button:focus-visible{outline:3px solid #d4af37;outline-offset:2px}
+@keyframes waIn{from{transform:translate(-50%,-120%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes waShake{0%,100%{transform:translate(-50%,0)}20%{transform:translate(calc(-50% - 8px),0)}40%{transform:translate(calc(-50% + 8px),0)}60%{transform:translate(calc(-50% - 5px),0)}80%{transform:translate(calc(-50% + 5px),0)}}
+@keyframes waGlow{0%,100%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 0 rgba(179,38,30,.0)}50%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 6px rgba(179,38,30,.45)}}
+@media (max-width:700px){#warAlert{top:auto;bottom:max(.6rem,env(safe-area-inset-bottom));font-size:.9rem;padding:.6rem .75rem .5rem}
+  #warAlert.wa-atk{animation:waUp .35s ease-out,waShake .5s .35s ease-in-out 2,waGlow 1.2s .9s ease-in-out infinite}
+  #warAlert.wa-lost,#warAlert.wa-held,#warAlert.wa-res{animation:waUp .3s ease-out}}
+@keyframes waUp{from{transform:translate(-50%,120%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@media (prefers-reduced-motion: reduce){#warAlert{animation:none!important}}
 #war .war-lock{font-size:11px;font-family:"Cinzel",serif;font-weight:800;fill:#2b1d10;paint-order:stroke;stroke:#f3e6c4;stroke-width:3px}
 #war .war-chk{display:flex;gap:.4rem;align-items:center;font-size:.88rem;margin-top:.5rem;cursor:pointer}
 #war .war-army{pointer-events:none}
@@ -996,5 +1027,77 @@ document.head.appendChild(st);
 function paint(){document.body.classList.toggle("war-on",location.hash==="#war");}
 window.addEventListener("hashchange",paint); paint();
 let warPh=isPhone(); window.addEventListener("resize",()=>{const p=isPhone(); if(p!==warPh){warPh=p; if(S.code&&G()) render();}});
+/* ---------- alerta de ataque: aviso fixo, som, vibração, título piscando, notificação ---------- */
+const ALERT={on:ls.get("war-alertas")!=="0", done:{}, res:{}, el:null, timer:null, flash:null, title:document.title, ctx:null, hideT:null};
+function audio(){ try{ if(!ALERT.ctx){const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; ALERT.ctx=new C();}
+  if(ALERT.ctx.state==="suspended") ALERT.ctx.resume(); return ALERT.ctx; }catch(e){ return null; } }
+document.addEventListener("pointerdown",()=>{ if(ALERT.on) audio(); },{passive:true});
+function horn(kind){ if(!ALERT.on) return; const c=audio(); if(!c) return;
+  const t0=c.currentTime+.02, out=c.createGain(); out.gain.value=.22; out.connect(c.destination);
+  const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=1400; lp.connect(out);
+  const notes=kind==="atk"?[[196,0,.28],[196,.32,.22],[294,.6,.7]]:kind==="win"?[[262,0,.2],[330,.22,.2],[392,.44,.5]]:[[220,0,.35],[175,.38,.6]];
+  notes.forEach(([f,st,d])=>{ [1,1.006].forEach(det=>{ const o=c.createOscillator(), g=c.createGain(); o.type="sawtooth"; o.frequency.value=f*det;
+    g.gain.setValueAtTime(0,t0+st); g.gain.linearRampToValueAtTime(.5,t0+st+.04); g.gain.setValueAtTime(.5,t0+st+d-.08); g.gain.linearRampToValueAtTime(0,t0+st+d);
+    o.connect(g); g.connect(lp); o.start(t0+st); o.stop(t0+st+d+.05); }); });
+  if(kind==="atk"){ [0,.16].forEach(st=>{ const len=.12, b=c.createBuffer(1,c.sampleRate*len,c.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+    const src=c.createBufferSource(), g=c.createGain(); g.gain.value=.9; src.buffer=b; src.connect(g); g.connect(out); src.start(t0+1.4+st); }); }
+}
+function buzz(p){ if(ALERT.on&&navigator.vibrate) try{navigator.vibrate(p);}catch(e){} }
+function notify(title,body){ if(!ALERT.on||!document.hidden||!("Notification" in window)||Notification.permission!=="granted") return;
+  try{ const n=new Notification(title,{body,tag:"war-ataque",renotify:true}); n.onclick=()=>{window.focus();location.hash="#war";n.close();}; }catch(e){} }
+function flashTitle(on,txt){ clearInterval(ALERT.flash); ALERT.flash=null; document.title=ALERT.title;
+  if(!on) return; let k=0; ALERT.flash=setInterval(()=>{ if(!document.hidden&&k>6){flashTitle(false);return;} document.title=(k++%2)?ALERT.title:txt; },900); }
+function alertToggle(){ ALERT.on=!ALERT.on; ls.set("war-alertas",ALERT.on?null:"0");
+  if(ALERT.on){ audio(); horn("res"); buzz(60);
+    if("Notification" in window&&Notification.permission==="default") try{Notification.requestPermission();}catch(e){} }
+  S.msg=ALERT.on?"🔔 Alertas de ataque ligados (som, vibração e aviso).":"🔕 Som e vibração dos alertas desligados. O aviso na tela continua aparecendo.";
+  render(); }
+function alertBox(){ if(ALERT.el) return ALERT.el;
+  const el=document.createElement("div"); el.id="warAlert"; el.setAttribute("role","alert"); el.hidden=true; document.body.appendChild(el);
+  el.addEventListener("click",e=>{ const b=e.target.closest("[data-al]"); if(!b) return; const k=b.dataset.al;
+    if(k==="def") A.defend(); else if(k==="flee") A.flee(+b.dataset.v); else if(k==="close") hideAlert();
+    else if(k==="map"){ const r=G()&&G().roll; location.hash="#war"; if(r) S.centerOn=r.to; render();
+      const m=root.querySelector(".war-mapbox"); if(m) m.scrollIntoView({behavior:"smooth",block:isPhone()?"start":"center"}); } });
+  return ALERT.el=el; }
+function hideAlert(){ clearTimeout(ALERT.hideT); if(ALERT.el){ ALERT.el.hidden=true; ALERT.el.className=""; } clearInterval(ALERT.timer); }
+function showAlert(cls,html,ms){ const el=alertBox(); clearTimeout(ALERT.hideT); el.className=cls; el.innerHTML=html; el.hidden=false;
+  if(ms) ALERT.hideT=setTimeout(hideAlert,ms); }
+function attackAlert(){ const g=G(), r=g&&g.roll; if(!r) return;
+  const fl=fleeTargets(g,r), mine=g.tr[r.to], auto=S.autoDef, botAtk=g.P[r.a]&&g.P[r.a].bot;
+  const head=`<div class="wa-head">⚔️ Você está sendo atacado!</div>
+    <p><b>${esc(pName(g,r.a))}</b> ataca <b>${esc(T[r.to].n)}</b> (${mine} tropa${mine>1?"s":""} sua${mine>1?"s":""}) com ${r.ad.length} dado(s).</p>`;
+  const acts=r.flee!=null?`<p>🏃 Fugindo para ${esc(T[r.flee].n)}…</p>`:r.dd?`<p>🎲 Dados na mesa…</p>`:auto?`<p class="wa-note">🎲 Sua defesa será rolada automaticamente.</p>`
+    :`<div class="wa-acts"><button data-al="def" class="wa-main">🎲 Defender</button>${fl.map(u=>`<button data-al="flee" data-v="${u}">🏃 Fugir p/ ${esc(T[u].n)}</button>`).join("")}</div>
+      <p class="wa-note" data-cd="${r.at}" data-bot="${botAtk?1:0}"></p>`;
+  showAlert("wa-atk",`${head}${acts}<div class="wa-foot"><button data-al="map">📍 Ver no mapa</button><button data-al="close" aria-label="Fechar">✕</button></div>`);
+  clearInterval(ALERT.timer); ALERT.timer=setInterval(()=>{ const cd=ALERT.el&&ALERT.el.querySelector("[data-cd]"); if(!cd) return;
+    const left=Math.max(0,Math.ceil((DEF_WAIT-(Date.now()-seenAt("r"+r.at)))/1000)); cd.textContent=left?`⏳ ${left}s para escolher — depois ${cd.dataset.bot==="1"?"a defesa é rolada sozinha":"o atacante pode rolar por você"}.`:(cd.dataset.bot==="1"?"⏳ Rolando a defesa…":"⏳ O atacante já pode rolar por você."); },500);
+}
+function checkAlerts(){
+  const g=G(), me=myIdx(); if(!g||g.phase!=="jogo"||me<0){ hideAlert(); flashTitle(false); return; }
+  const r=g.roll;
+  if(r&&r.d===me&&r.a!==me){
+    if(!ALERT.done[r.at]){ ALERT.done[r.at]=1; horn("atk"); buzz([200,80,200,80,400]);
+      flashTitle(true,"⚔️ ATAQUE! "+T[r.to].n);
+      notify("⚔️ Você está sendo atacado!",pName(g,r.a)+" ataca "+T[r.to].n+". Abra o jogo para defender."); }
+    attackAlert(); return;
+  }
+  if(ALERT.el&&ALERT.el.className==="wa-atk") hideAlert();
+  const b=g.battle, key=b&&(b.rk||b.at);
+  if(b&&b.d===me&&b.a!==me&&key&&!ALERT.res[key]){ ALERT.res[key]=1; flashTitle(false);
+    const fresh=Math.abs(Date.now()-(b.at||0))<20000; if(!fresh) return;
+    let html, cls;
+    if(b.fled!=null){ cls="wa-res"; html=`<div class="wa-head">🏃 Fuga feita</div><p>Seu soldado foi para <b>${esc(T[b.fled].n)}</b>. ${esc(pName(g,b.a))} tomou ${esc(T[b.to].n)}.</p>`; }
+    else if(b.won){ cls="wa-lost"; horn("res"); buzz([300,100,300]);
+      html=`<div class="wa-head">💔 Você perdeu ${esc(T[b.to].n)}</div><p>${esc(pName(g,b.a))} conquistou o território.</p>`;
+      notify("💔 Você perdeu "+T[b.to].n,pName(g,b.a)+" conquistou o território."); }
+    else { cls="wa-held"; horn("win"); buzz(120);
+      html=`<div class="wa-head">🛡️ ${esc(T[b.to].n)} resistiu!</div><p>Você perdeu ${b.dl} tropa(s); ${esc(pName(g,b.a))} perdeu ${b.al}.</p>`; }
+    showAlert(cls,`${html}<div class="wa-foot"><button data-al="map">📍 Ver no mapa</button><button data-al="close" aria-label="Fechar">✕</button></div>`,6500);
+  }
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&!(G()&&G().roll)) flashTitle(false); });
+window.addEventListener("hashchange",()=>{ if(location.hash!=="#war") hideAlert(); });
 init();
 })();
